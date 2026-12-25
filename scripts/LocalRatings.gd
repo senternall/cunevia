@@ -1,0 +1,136 @@
+extends Node
+
+signal rated
+var quiet:bool = false
+
+# Local RP, using rhythia.com's published formula and best-score weighting
+const PATH = "user://local_ratings.json"
+const STAR_URL = "https://production.rhythia.com/api/getRawStarRating"
+
+# Normal, S---, S--, S-, S+, S++, S+++ and S++++. Custom speeds can't earn ranked RP.
+static func is_ranked_speed(speed:float) -> bool:
+	for allowed in [1.0,1/1.35,1/1.25,1/1.15,1.15,1.25,1.35,1.45]:
+		if abs(speed - allowed) < 0.001: return true
+	return false
+
+static func load_data() -> Dictionary:
+	var data = {}
+	var file = File.new()
+	if file.open(PATH,File.READ) == OK:
+		var parsed = JSON.parse(file.get_as_text())
+		file.close()
+		if parsed.error == OK and parsed.result is Dictionary:
+			data = parsed.result
+	for key in ["maps","best"]:
+		if !data.has(key): data[key] = {}
+	if !data.has("rbest"): # older saves didn't record the speed
+		data.rbest = data.best.duplicate(true)
+		data.rdetails = data.get("details",{}).duplicate(true)
+	if !data.has("rdetails"): data.rdetails = {}
+	return data
+
+static func save_data(data:Dictionary):
+	data.erase("custom")
+	var file = File.new()
+	if file.open(PATH,File.WRITE) == OK:
+		file.store_string(to_json(data))
+		file.close()
+
+# Returns true if the run set a new best RP on that map
+static func record_run(id:String,run:Dictionary,hits:int) -> bool:
+	var data = load_data()
+	data.play_count = int(data.get("play_count",0)) + 1
+	data.squares_hit = int(data.get("squares_hit",0)) + hits
+	var recent = data.get("recent",[])
+	recent.push_front(run)
+	if recent.size() > 10: recent.resize(10)
+	data.recent = recent
+	run.id = id
+	var details = data.get("details",{})
+	# paused runs never count
+	var is_best = run.passed and !run.paused and (!details.has(id) or run.rp > int(data.best.get(id,0)))
+	if is_best:
+		data.best[id] = max(run.rp,int(data.best.get(id,0)))
+		details[id] = run
+		data.details = details
+	if run.passed and !run.paused and run.legal and (!data.rdetails.has(id) or run.rp > int(data.rbest.get(id,0))):
+		data.rbest[id] = max(run.rp,int(data.rbest.get(id,0)))
+		data.rdetails[id] = run
+	save_data(data)
+	return is_best and run.rp > 0
+
+static func remember_map(id:String,stars:float,ranked:bool):
+	var data = load_data()
+	data.maps[id] = {stars = stars, ranked = ranked}
+	save_data(data)
+
+static func rp_for(stars:float,accuracy:float) -> int:
+	var exponent = max(5.0,100.0 - 12.0 * stars)
+	var ease_value = 0.0 if accuracy <= 0 else pow(2.0,exponent * accuracy - exponent)
+	return int(round(pow(stars * ease_value * 100.0 / 2.0,2) / 1000.0)) * 2
+
+# Best RP per map, each next score worth 97% of the one before, down to 5%
+static func is_kind(data:Dictionary,id:String,kind:String) -> bool:
+	var ranked = data.maps.has(id) and data.maps[id].ranked
+	return ranked if kind == "ranked" else true
+
+static func total_rp(kind:String="ranked") -> float:
+	var data = load_data()
+	var values:Array = []
+	var best = data.rbest if kind == "ranked" else data.best
+	for id in best:
+		if is_kind(data,id,kind): values.append(best[id])
+	values.sort()
+	values.invert()
+	var total = 0.0
+	var weight = 100.0
+	for value in values:
+		total += value * weight / 100.0
+		weight *= 0.97
+		if weight < 5: break
+	return total
+
+static func get_setting(key:String,fallback):
+	return load_data().get("settings",{}).get(key,fallback)
+
+static func set_setting(key:String,value):
+	var data = load_data()
+	var settings = data.get("settings",{})
+	settings[key] = value
+	data.settings = settings
+	save_data(data)
+
+# Maps not downloaded from the browser: ask the site for a star rating once
+func rate_unknown(id:String,notes:Array):
+	var parts = PoolStringArray(["0"])
+	for note in notes:
+		parts.append("%s|%s|%d" % [note[0],note[1],int(note[2])])
+	var http = HTTPRequest.new()
+	add_child(http)
+	http.timeout = 30
+	http.connect("request_completed",self,"_on_stars",[id])
+	var body = to_json({session = "", rawMap = parts.join(",")})
+	if http.request(STAR_URL,["Content-Type: application/json"],true,HTTPClient.METHOD_POST,body) != OK:
+		queue_free()
+
+func _on_stars(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,id:String):
+	var parsed = JSON.parse(body.get_string_from_utf8())
+	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and parsed.error == OK:
+		var data = parsed.result
+		if data is Dictionary and data.get("beatmap") is Dictionary and data.beatmap.get("starRating") != null:
+			var stars = float(data.beatmap.starRating)
+			# Ranked status is unknown here, so no RP is awarded
+			remember_map(id,stars,false)
+			# fill in the RP of a run that finished before the rating was known
+			var saved = load_data()
+			var run = saved.get("details",{}).get(id)
+			if run != null and run.rp == 0 and run.has("mult"):
+				run.rp = rp_for(stars * run.mult,run.accuracy)
+				saved.best[id] = run.rp
+				if run.get("legal",true):
+					saved.rbest[id] = run.rp
+					saved.rdetails[id] = run
+				save_data(saved)
+			emit_signal("rated")
+			if !quiet: Globals.notify(Globals.NOTIFY_INFO,"%.2f stars (unranked)" % stars,"Star rating")
+	queue_free()
