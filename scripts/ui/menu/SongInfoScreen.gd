@@ -6,6 +6,7 @@ var star_row:Control
 var requested:Dictionary = {}
 const ReplayList = preload("res://scripts/ui/menu/ReplayList.gd")
 var replays:Control
+var shown_key:Array = [] # map id and whether it was rated, for what is on screen
 const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
 const MapDataCache = preload("res://scripts/content/MapDataCache.gd")
 var cover_task:Node
@@ -54,6 +55,13 @@ func show_cover(map:Song,texture:Texture):
 
 # Ratings and replays wait until the new selection has been drawn
 func update_slow_parts(map:Song):
+	# Changing a modifier (like Start From) calls this too. Unless the map or its
+	# rating changed, just recalculate the stars in place and leave the scores alone.
+	var key = [map.id, LocalRatings.load_data().maps.has(map.id)]
+	if replays and key == shown_key:
+		update_stars(map)
+		replays.modulate.a = 1
+		return
 	if star_row: star_row.visible = false
 	if replays: replays.modulate.a = 0 # keeps its space, so nothing jumps
 	if is_inside_tree():
@@ -63,23 +71,22 @@ func update_slow_parts(map:Song):
 	update_stars(map)
 	update_replays(map)
 	replays.modulate.a = 1
+	shown_key = key
 
 func update_replays(map:Song):
 	if replays == null:
 		replays = ReplayList.new()
-		# the whole bottom section, under both the personal best and modifiers
-		$RS.add_child(replays)
-		$RS.move_child(replays,$RS/H2.get_index() + 1)
-		var gap = Control.new()
-		gap.rect_min_size.y = 40 # sits the scores lower
-		$RS.add_child(gap)
-		$RS.move_child(gap,replays.get_index())
-		replays.rect_min_size.y = 170
-		replays.size_flags_horizontal = SIZE_EXPAND_FILL
-		replays.size_flags_vertical = SIZE_EXPAND_FILL
-		replays.size_flags_stretch_ratio = 4
-		$RS/HSeparator5.size_flags_stretch_ratio = 0.5
-		$RS/HSeparator5.rect_min_size.y = 90 # clear of the version label
+		# Lives inside the empty bottom spacer. It isn't a Container, so the list
+		# never changes the size of anything above it.
+		$RS/HSeparator5.modulate = Color.white # hidden in the scene, which would hide the list too
+		$RS/HSeparator5.self_modulate.a = 0 # but not its own line, which crosses the list
+		$RS/HSeparator5.add_child(replays)
+		replays.anchor_right = 1
+		replays.anchor_bottom = 1
+		replays.margin_bottom = -50 # clear of the version label
+		var line = HSeparator.new() # divider above the scores instead
+		replays.add_child(line)
+		replays.move_child(line,0)
 	replays.show_song(map)
 
 func update_stars(map:Song):

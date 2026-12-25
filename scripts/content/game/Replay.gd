@@ -369,6 +369,11 @@ func _sample_at(ms:float) -> Vector2:
 	var t = 1.0 if b.z <= a.z else clamp((ms - a.z) / (b.z - a.z),0,1)
 	return Vector2(a.x,a.y).linear_interpolate(Vector2(b.x,b.y),t)
 
+# .rhr/.phxr frames and the autoplayer are timed in song time, which follows speed mods,
+# skips and the lead-in. Our own .sspre frames are timed in real time (rms).
+func uses_song_time() -> bool:
+	return sv == 1 or autoplayer or !samples.empty()
+
 func get_cursor_position(ms:float):
 	if !samples.empty():
 		return _sample_at(ms)

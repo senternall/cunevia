@@ -185,7 +185,7 @@ func _process(delta):
 
 	if Rhythia.replaying:
 		var p
-		if Rhythia.replay.sv == 1 or Rhythia.replay.autoplayer: p = Rhythia.replay.get_cursor_position(get_parent().ms)
+		if Rhythia.replay.uses_song_time(): p = Rhythia.replay.get_cursor_position(get_parent().ms)
 		else: p = Rhythia.replay.get_cursor_position(get_parent().rms)
 		if Rhythia.replay.sv < 3:
 			transform.origin.x = p.x

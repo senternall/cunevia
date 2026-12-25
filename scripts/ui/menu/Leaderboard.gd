@@ -14,6 +14,7 @@ var search_page:int = 1
 var searched_rp:float = -1
 var kind:String = "ranked"
 const KINDS = {"ranked":"Ranked","unranked":"Unranked"}
+var importer:Node
 
 # Player leaderboard and profiles from rhythia.com
 const API = "https://production.rhythia.com/api/"
@@ -215,7 +216,15 @@ func _my_row(rank:int,rp:float):
 
 # ---- your own profile, from scores saved on this computer ----
 
+func _on_imported(changed:bool):
+	if changed and profile_id == -2: show_me()
+
 func show_me():
+	if importer == null:
+		importer = preload("res://scripts/ui/menu/ReplayImport.gd").new()
+		importer.connect("finished",self,"_on_imported")
+		add_child(importer)
+	importer.scan()
 	profile_id = -2
 	loaded = true
 	_clear()

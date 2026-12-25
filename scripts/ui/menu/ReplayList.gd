@@ -3,7 +3,10 @@ extends VBoxContainer
 # Every score of the selected map, highest RP first, each read from its replay file
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
-const BATCH = 10 # rows built per frame and files read per thread job
+const BATCH = 10 # files read per thread job
+const ROW_HEIGHT = 50
+const GAP = Vector2(6,4)
+const CACHE = {} # path and modified time -> info, kept while the game runs
 const MUTED = Color(1,1,1,0.6)
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]
 const MODS = {
@@ -15,34 +18,39 @@ const MODS = {
 
 var title:Label
 var count:Label
-var list:GridContainer
+var list:Control
+var scroll:ScrollContainer
 var starting:bool = false
 var reader:Node
-var rows:Dictionary = {} # path -> row
-var cache:Dictionary = {} # path and modified time -> info
+# Only the rows on screen exist as nodes; they are reused while scrolling,
+# so a map with thousands of scores costs the same as one with ten
+var entries:Array = [] # every score, in display order
+var by_path:Dictionary = {}
+var pool:Array = []
+var drawn:Array = [] # what the rows on screen were last drawn for
+var dirty:bool = true
+var unread:int = 0
 var current:Song
 var stars:float = 0 # 0 when the map has no rating
 var generation:int = 0
-var to_build:Array = []
 var to_read:Array = []
 var fonts:Dictionary = {}
 
 func _ready():
+	add_to_group("wheel_area") # the map list ignores the wheel over this
 	add_constant_override("separation",6)
 	var header = HBoxContainer.new()
 	add_child(header)
 	title = _label(header,18,Color.white)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	count = _label(header,13,MUTED)
-	var scroll = ScrollContainer.new()
+	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.scroll_horizontal_enabled = false
 	add_child(scroll)
-	list = GridContainer.new()
-	list.columns = 2
+	list = Control.new()
+	list.mouse_filter = MOUSE_FILTER_PASS
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
-	list.add_constant_override("hseparation",6)
-	list.add_constant_override("vseparation",4)
 	scroll.add_child(list)
 	reader = LatestTask.new()
 	reader.connect("done",self,"_on_read")
@@ -116,15 +124,18 @@ func _when(time:int) -> String:
 
 func show_song(song:Song):
 	for child in list.get_children():
-		list.remove_child(child)
-		child.queue_free()
-	rows.clear()
+		if child is Label: child.queue_free() # the "no scores" message
+	for row in pool: row.button.visible = false
+	entries = []
+	by_path.clear()
+	list.rect_min_size.y = 0
+	scroll.scroll_vertical = 0
+	dirty = true
 	reader.cancel()
 	current = song
 	var known = LocalRatings.load_data().maps.get(song.id)
 	stars = 0.0 if known == null else float(known.stars)
 	generation += 1
-	to_build = []
 	to_read = []
 	set_process(false)
 	title.text = "Scores"
@@ -136,40 +147,52 @@ func _on_found(replays:Array):
 	if replays.empty():
 		var empty = _label(list,14,MUTED)
 		empty.text = "No scores yet. Play this map to record one."
-		empty.size_flags_horizontal = SIZE_EXPAND_FILL
+		list.rect_min_size.y = 30
 		return
-	to_build = replays
-	to_read = replays.duplicate()
+	entries = replays
+	for entry in entries: by_path[entry.path] = entry
+	to_read = entries.duplicate()
+	unread = entries.size()
+	list.rect_min_size.y = int((entries.size() + 1) / 2) * (ROW_HEIGHT + GAP.y) - GAP.y
+	dirty = true
 	set_process(true)
 	_read_next()
 
+# Draws whichever scores are scrolled into view
 func _process(_delta):
-	for i in range(min(BATCH,to_build.size())):
-		var replay = to_build.pop_front()
-		rows[replay.path] = _row(replay)
-		# the file may have been read before its row existed
-		if replay.has("info"): _fill(rows[replay.path],replay.info)
-	if to_build.empty():
-		set_process(false)
-		_sort()
+	var step = ROW_HEIGHT + GAP.y
+	var first = int(scroll.scroll_vertical / step) * 2
+	var wanted = (int(scroll.rect_size.y / step) + 2) * 2
+	var state = [first,wanted,list.rect_size.x]
+	if !dirty and state == drawn: return
+	dirty = false
+	drawn = state
+	while pool.size() < wanted: pool.append(_row(pool.size()))
+	var width = (list.rect_size.x - GAP.x) / 2
+	for slot in range(pool.size()):
+		var row = pool[slot]
+		var index = first + slot
+		row.button.visible = slot < wanted and index < entries.size()
+		if !row.button.visible: continue
+		row.button.rect_position = Vector2((index % 2) * (width + GAP.x),(index / 2) * step)
+		row.button.rect_size = Vector2(width,ROW_HEIGHT)
+		_show(row,entries[index])
 
 func _read_next():
 	if to_read.empty(): return
 	var batch = to_read.slice(0,int(min(BATCH,to_read.size())) - 1)
 	for i in range(batch.size()): to_read.pop_front()
-	reader.start(["read",generation],self,"_read_all",[batch,current.note_count,cache.duplicate()])
+	reader.start(["read",generation],self,"_read_all",[batch,current.note_count,CACHE.duplicate()])
 
-func _row(replay:Dictionary) -> Dictionary:
+func _row(slot:int) -> Dictionary:
 	var button = Button.new()
-	button.rect_min_size.y = 50
-	button.size_flags_horizontal = SIZE_EXPAND_FILL
 	button.mouse_filter = MOUSE_FILTER_PASS
-	button.hint_tooltip = "Watch this replay"
 	button.add_stylebox_override("normal",_box(Color(0,0,0,0.35),Color(1,1,1,0.08)))
 	button.add_stylebox_override("hover",_box(Color(1,1,1,0.1),Color("#6ff1ff")))
 	button.add_stylebox_override("pressed",_box(Color(1,1,1,0.18),Color("#6ff1ff")))
-	button.add_stylebox_override("focus",_box(Color(0,0,0,0),Color("#6ff1ff")))
-	button.connect("pressed",self,"_play",[replay.path])
+	button.add_stylebox_override("disabled",_box(Color(0,0,0,0.35),Color(1,1,1,0.08)))
+	button.add_stylebox_override("focus",StyleBoxEmpty.new())
+	button.connect("pressed",self,"_pressed",[slot])
 	list.add_child(button)
 	var line = HBoxContainer.new()
 	line.mouse_filter = MOUSE_FILTER_IGNORE
@@ -181,7 +204,6 @@ func _row(replay:Dictionary) -> Dictionary:
 	var grade = _label(line,26,MUTED)
 	grade.rect_min_size.x = 28
 	grade.align = Label.ALIGN_CENTER
-	grade.text = "-"
 	var middle = VBoxContainer.new()
 	middle.mouse_filter = MOUSE_FILTER_IGNORE
 	middle.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -189,15 +211,28 @@ func _row(replay:Dictionary) -> Dictionary:
 	middle.add_constant_override("separation",0)
 	line.add_child(middle)
 	var main = _label(middle,15,Color.white)
-	main.text = "Reading..."
 	var sub = _label(middle,11,MUTED)
-	sub.text = _when(replay.time)
 	for label in [main,sub]:
 		label.clip_text = true
 		label.size_flags_horizontal = SIZE_EXPAND_FILL
 	var result = _label(line,11,MUTED)
 	result.align = Label.ALIGN_RIGHT
-	return {button = button, grade = grade, main = main, sub = sub, result = result, time = replay.time}
+	return {button = button, grade = grade, main = main, sub = sub, result = result, path = ""}
+
+func _pressed(slot:int):
+	_play(pool[slot].path)
+
+func _show(row:Dictionary,entry:Dictionary):
+	var view:Dictionary = entry.get("view",{})
+	row.path = entry.path
+	row.button.disabled = view.get("broken",false)
+	row.button.hint_tooltip = view.get("tip","Watch this replay")
+	row.grade.text = view.get("grade","-")
+	row.grade.add_color_override("font_color",view.get("grade_color",MUTED))
+	row.main.text = view.get("main","Reading...")
+	row.sub.text = view.get("sub",_when(entry.time))
+	row.result.text = view.get("result","")
+	row.result.add_color_override("font_color",view.get("result_color",MUTED))
 
 # Runs on a background thread
 func _read_all(job:Array) -> Dictionary:
@@ -273,21 +308,18 @@ func _on_read(job:Array,result):
 		return
 	for path in result:
 		var info:Dictionary = result[path][1]
-		cache[info.key] = info
-		if rows.has(path): _fill(rows[path],info)
-		else: result[path][0].info = info
+		CACHE[info.key] = info
+		if by_path.has(path): _fill(by_path[path],info)
+	unread -= result.size()
+	dirty = true
 	_read_next()
 	_sort()
 
-# Once every row is filled: most RP first, then passes, accuracy and date
+# Once every file is read: most RP first, then passes, accuracy and date
 func _sort():
-	if !to_build.empty() or !to_read.empty(): return
-	var order = rows.values()
-	for row in order:
-		if !row.has("rank"): return
-	order.sort_custom(self,"_better")
-	for i in range(order.size()):
-		list.move_child(order[i].button,i)
+	if unread > 0: return
+	entries.sort_custom(self,"_better")
+	dirty = true
 
 func _better(a,b):
 	for i in range(3):
@@ -308,28 +340,30 @@ func _rp(info:Dictionary,acc:float,passed:bool) -> int:
 	if "m_nofail" in parts: mult *= pow(0.95,info.judged - info.hits)
 	return LocalRatings.rp_for(stars * mult,acc)
 
-func _fill(row:Dictionary,info:Dictionary):
+func _fill(entry:Dictionary,info:Dictionary):
+	var view = {sub = _when(entry.time)}
+	entry.view = view
 	if !info.ok:
-		row.main.text = "Unreadable replay"
-		row.button.disabled = true
-		row.rank = [-1,0,0.0]
+		view.main = "Unreadable replay"
+		view.broken = true
+		entry.rank = [-1,0,0.0]
 		return
 	var seconds = int(info.end_ms / 1000)
 	var at = "%d:%02d" % [seconds / 60,seconds % 60]
 	var mods = _mods(info.state)
-	if mods != "": row.sub.text += ", " + mods
-	row.button.hint_tooltip = "Watch this replay\n%s\n%s\nPauses: %d" % [
-		_when(row.time),mods if mods != "" else "No mods",info.pauses]
+	if mods != "": view.sub += ", " + mods
+	view.tip = "Watch this replay\n%s\n%s\nPauses: %d" % [
+		_when(entry.time),mods if mods != "" else "No mods",info.pauses]
 	if info.judged == 0: # very old replays have no note results
-		row.main.text = "Score not saved"
-		row.rank = [0,0,-1.0]
+		view.main = "Score not saved"
+		entry.rank = [0,0,-1.0]
 		return
 	var acc = float(info.hits) / info.judged
 	var misses = info.judged - info.hits
 	var grade = _grade(acc)
-	row.grade.text = grade[0]
-	row.grade.add_color_override("font_color",grade[1])
-	row.main.text = "%.2f%%, %d %s" % [acc * 100,misses,"miss" if misses == 1 else "misses"]
+	view.grade = grade[0]
+	view.grade_color = grade[1]
+	view.main = "%.2f%%, %d %s" % [acc * 100,misses,"miss" if misses == 1 else "misses"]
 	var passed = !info.gave_up and info.judged >= info.note_count
 	var result = "Passed"
 	if info.gave_up: result = "Gave up\nat " + at
@@ -337,10 +371,10 @@ func _fill(row:Dictionary,info:Dictionary):
 	elif !passed: result = "Failed\nat " + at
 	elif misses == 0: result = "Full\ncombo"
 	var rp = _rp(info,acc,passed)
-	row.rank = [rp,int(passed),acc]
-	if rp > 0: row.main.text = "%d RP, %s" % [rp,row.main.text]
-	row.result.text = result
-	row.result.add_color_override("font_color",Color("#6ff1ff") if passed else Color("#ea4aca"))
+	entry.rank = [rp,int(passed),acc]
+	if rp > 0: view.main = "%d RP, %s" % [rp,view.main]
+	view.result = result
+	view.result_color = Color("#6ff1ff") if passed else Color("#ea4aca")
 
 func _play(path:String):
 	if starting: return

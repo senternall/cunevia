@@ -19,7 +19,8 @@ func _process(delta):
 		var hlm = 0.25
 		var ppos = cursor.transform.origin - cursor_offset
 		if Rhythia.replaying:
-			var replay_pos = Rhythia.replay.get_cursor_position(get_node("../Game/Spawn").rms)
+			var spawn = get_node("../Game/Spawn")
+			var replay_pos = Rhythia.replay.get_cursor_position(spawn.ms if Rhythia.replay.uses_song_time() else spawn.rms)
 			if Rhythia.replay.sv < 3: ppos = Vector3(replay_pos.x,replay_pos.y,0) - replay_offset
 			else: ppos = Vector3(replay_pos.x,-replay_pos.y,0) - cursor_offset
 			look_at(ppos, Vector3.UP)

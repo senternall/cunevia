@@ -455,8 +455,13 @@ func tween_length(delta):
 		if current.distance_squared_to(target) > 0.25:
 			btns[i].rect_min_size = current.linear_interpolate(target,1.0 - exp(-delta * 22))
 
+func _over_wheel_area(pos:Vector2) -> bool:
+	for area in get_tree().get_nodes_in_group("wheel_area"):
+		if area.is_visible_in_tree() and area.get_global_rect().has_point(pos): return true
+	return false
+
 func _input(ev:InputEvent):
-	if is_visible_in_tree() and ev is InputEventMouseButton and ev.is_pressed():
+	if is_visible_in_tree() and ev is InputEventMouseButton and ev.is_pressed() and !_over_wheel_area(ev.position):
 		if ev.button_index == BUTTON_WHEEL_UP:
 			scrolling_to = false
 			call_deferred("pg_up")
