@@ -70,6 +70,10 @@ func update_replays(map:Song):
 		# the whole bottom section, under both the personal best and modifiers
 		$RS.add_child(replays)
 		$RS.move_child(replays,$RS/H2.get_index() + 1)
+		var gap = Control.new()
+		gap.rect_min_size.y = 40 # sits the scores lower
+		$RS.add_child(gap)
+		$RS.move_child(gap,replays.get_index())
 		replays.rect_min_size.y = 170
 		replays.size_flags_horizontal = SIZE_EXPAND_FILL
 		replays.size_flags_vertical = SIZE_EXPAND_FILL

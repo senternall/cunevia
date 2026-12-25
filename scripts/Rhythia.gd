@@ -2245,6 +2245,15 @@ func do_init(_ud=null):
 			var list = txt.split("\n",false)
 			map_search_folders.append_array(list)
 
+		for ext in ["rhm","phxm"]:
+			Globals.get_files_recursive(map_search_folders.duplicate(),5,ext,"",2000)
+			for f in yield(Globals,"recurse_result").files:
+				if File.new().file_exists(f.get_basename() + ".imported"): continue
+				var imported = load("res://scripts/content/Formats.gd").import_map(f)
+				if imported is String: print("[import] %s: %s" % [f,imported])
+				else:
+					var marker = File.new()
+					if marker.open(f.get_basename() + ".imported",File.WRITE) == OK: marker.close()
 		Globals.get_files_recursive(map_search_folders,5,"sspm","",2000)
 		smaps = yield(Globals,"recurse_result").files
 		emit_signal("init_stage_num",2)

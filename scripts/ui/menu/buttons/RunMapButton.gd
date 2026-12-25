@@ -7,7 +7,7 @@ var detected_controllers = Input.get_connected_joypads().size()
 
 func files_dropped(files:PoolStringArray,_screen:int):
 	if has_been_pressed: return
-	if files.size() == 1 and files[0].get_extension() == "sspre":
+	if files.size() == 1 and files[0].get_extension().to_lower() in ["sspr","sspre","rhr","phxr"]:
 		has_been_pressed = true
 		Rhythia.replay = Replay.new()
 		Rhythia.replaying = true
@@ -18,6 +18,13 @@ func files_dropped(files:PoolStringArray,_screen:int):
 	else:
 		var song
 		for file in files:
+			if file.get_extension().to_lower() in ["rhm","phxm"]:
+				var imported = preload("res://scripts/content/Formats.gd").import_map(file)
+				if imported is String:
+					Globals.notify(Globals.NOTIFY_ERROR,imported,"Map Import")
+				else:
+					song = imported
+				continue
 			if file.get_extension() != "sspm": continue
 			song = Song.new()
 			song.load_from_sspm(file)

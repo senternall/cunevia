@@ -1,6 +1,7 @@
 extends VBoxContainer
 
-# Every score of the selected map, newest first, each read from its replay file
+# Every score of the selected map, highest RP first, each read from its replay file
+const LocalRatings = preload("res://scripts/LocalRatings.gd")
 const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
 const BATCH = 10 # rows built per frame and files read per thread job
 const MUTED = Color(1,1,1,0.6)
@@ -20,6 +21,7 @@ var reader:Node
 var rows:Dictionary = {} # path -> row
 var cache:Dictionary = {} # path and modified time -> info
 var current:Song
+var stars:float = 0 # 0 when the map has no rating
 var generation:int = 0
 var to_build:Array = []
 var to_read:Array = []
@@ -119,6 +121,8 @@ func show_song(song:Song):
 	rows.clear()
 	reader.cancel()
 	current = song
+	var known = LocalRatings.load_data().maps.get(song.id)
+	stars = 0.0 if known == null else float(known.stars)
 	generation += 1
 	to_build = []
 	to_read = []
@@ -145,7 +149,9 @@ func _process(_delta):
 		rows[replay.path] = _row(replay)
 		# the file may have been read before its row existed
 		if replay.has("info"): _fill(rows[replay.path],replay.info)
-	if to_build.empty(): set_process(false)
+	if to_build.empty():
+		set_process(false)
+		_sort()
 
 func _read_next():
 	if to_read.empty(): return
@@ -271,11 +277,42 @@ func _on_read(job:Array,result):
 		if rows.has(path): _fill(rows[path],info)
 		else: result[path][0].info = info
 	_read_next()
+	_sort()
+
+# Once every row is filled: most RP first, then passes, accuracy and date
+func _sort():
+	if !to_build.empty() or !to_read.empty(): return
+	var order = rows.values()
+	for row in order:
+		if !row.has("rank"): return
+	order.sort_custom(self,"_better")
+	for i in range(order.size()):
+		list.move_child(order[i].button,i)
+
+func _better(a,b):
+	for i in range(3):
+		if a.rank[i] != b.rank[i]: return a.rank[i] > b.rank[i]
+	return a.time > b.time
+
+# What this run earned, by the same rules as Game.award_local_rp()
+func _rp(info:Dictionary,acc:float,passed:bool) -> int:
+	if !passed or info.pauses > 0 or stars <= 0 or "so:" in info.state: return 0
+	var mult:float = 1.0
+	var speeds = {"s:---": Globals.SPEED_MMM, "s:--": Globals.SPEED_MM, "s:-": Globals.SPEED_M,
+		"s:+": Globals.SPEED_P, "s:++": Globals.SPEED_PP, "s:+++": Globals.SPEED_PPP, "s:++++": Globals.SPEED_PPPP}
+	var parts = info.state.split(";",false)
+	for part in parts:
+		if part.begins_with("s:c"): mult = float(part.substr(3))
+		elif speeds.has(part): mult = Globals.speed_multi[speeds[part]]
+	if "m_hardrock" in parts: mult *= 1.12
+	if "m_nofail" in parts: mult *= pow(0.95,info.judged - info.hits)
+	return LocalRatings.rp_for(stars * mult,acc)
 
 func _fill(row:Dictionary,info:Dictionary):
 	if !info.ok:
 		row.main.text = "Unreadable replay"
 		row.button.disabled = true
+		row.rank = [-1,0,0.0]
 		return
 	var seconds = int(info.end_ms / 1000)
 	var at = "%d:%02d" % [seconds / 60,seconds % 60]
@@ -285,6 +322,7 @@ func _fill(row:Dictionary,info:Dictionary):
 		_when(row.time),mods if mods != "" else "No mods",info.pauses]
 	if info.judged == 0: # very old replays have no note results
 		row.main.text = "Score not saved"
+		row.rank = [0,0,-1.0]
 		return
 	var acc = float(info.hits) / info.judged
 	var misses = info.judged - info.hits
@@ -298,6 +336,9 @@ func _fill(row:Dictionary,info:Dictionary):
 	elif "so:" in info.state: result = "Practice"
 	elif !passed: result = "Failed\nat " + at
 	elif misses == 0: result = "Full\ncombo"
+	var rp = _rp(info,acc,passed)
+	row.rank = [rp,int(passed),acc]
+	if rp > 0: row.main.text = "%d RP, %s" % [rp,row.main.text]
 	row.result.text = result
 	row.result.add_color_override("font_color",Color("#6ff1ff") if passed else Color("#ea4aca"))
 

@@ -367,7 +367,7 @@ func spawn_notes(note_array:Array):
 				Transform() # note transform
 			]
 			
-			if Rhythia.mod_hardrock: note[0] = ((note[0] - Vector2(1,-1)) * 1.35) + Vector2(1,-1)
+			if Rhythia.mod_hardrock: note[0] = ((note[0] - Vector2(1,-1)) * (Rhythia.replay.hardrock_scale if Rhythia.replaying and Rhythia.replay.hardrock_scale > 0 else 1.35)) + Vector2(1,-1)
 			if Rhythia.mod_mirror_x: note[0].x = 2 - note[0].x
 			if Rhythia.mod_mirror_y: note[0].y = (-note[0].y) - 2
 			note[5] = note[5].scaled(note_transform_scale)

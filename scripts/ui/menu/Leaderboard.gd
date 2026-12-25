@@ -1,5 +1,6 @@
 extends Panel
 
+const Formats = preload("res://scripts/content/Formats.gd")
 const UIStyle = preload("res://scripts/ui/menu/UIStyle.gd")
 var page_margin:MarginContainer
 
@@ -24,6 +25,8 @@ var content:VBoxContainer
 var api:HTTPRequest
 var scores_api:HTTPRequest
 var avatar_api:HTTPRequest
+var watch_api:HTTPRequest
+var watching:bool = false
 var avatar:TextureRect
 var scores_box:VBoxContainer
 const PAGE = 10
@@ -52,6 +55,10 @@ func _ready():
 	scores_api = _http("_on_scores")
 	avatar_api = _http("_on_avatar")
 	rank_api = _http("_on_rank")
+	watch_api = HTTPRequest.new()
+	add_child(watch_api)
+	watch_api.use_threads = true
+	watch_api.timeout = 120
 	connect("visibility_changed",self,"_on_shown")
 
 func _center():
@@ -130,6 +137,8 @@ func _card(parent:Node) -> VBoxContainer:
 	return box
 
 func _clear():
+	watch_api.cancel_request()
+	if watching: watch_api.emit_signal("request_completed",HTTPRequest.RESULT_REQUEST_FAILED,0,PoolStringArray(),PoolByteArray())
 	scores_api.cancel_request()
 	avatar_api.cancel_request()
 	avatar = null
@@ -518,6 +527,95 @@ func _score_list(title:String,scores:Array,weighted:bool):
 			text = "%d RP (%d)" % [round(rp * weight),round(rp)]
 			weight *= 0.97
 		_label(line,text,BLUE).rect_min_size.x = 120
+		var url = _text(score,"replay_url")
+		var watch = _button(line,"Watch","_watch",[int(_num(score,"id")),url])
+		watch.disabled = !url.begins_with("https://")
+		watch.hint_tooltip = "No replay was uploaded for this score" if watch.disabled else "Watch this replay"
+
+func _fail(message:String):
+	watching = false
+	Globals.notify(Globals.NOTIFY_ERROR,message,"Watch Replay")
+
+# Waits for one request on watch_api; returns the body, or null
+func _fetched(result:Array):
+	if result[0] != HTTPRequest.RESULT_SUCCESS or result[1] != 200: return null
+	return result[3]
+
+func _watch(score_id:int,url:String):
+	if watching: return
+	watching = true
+	Globals.notify(Globals.NOTIFY_INFO,"Downloading replay...","Watch Replay")
+	var dir = Directory.new()
+	var folder = Globals.p("user://replays/online")
+	if !dir.dir_exists(folder): dir.make_dir_recursive(folder)
+	var path = folder.plus_file("%d.rhr" % score_id)
+	if !dir.file_exists(path):
+		if watch_api.request(url) != OK: return _fail("Couldn't start the download")
+		var body = _fetched(yield(watch_api,"request_completed"))
+		if body == null: return _fail("Couldn't download the replay")
+		var file = File.new()
+		if file.open(path,File.WRITE) != OK: return _fail("Couldn't save the replay")
+		file.store_buffer(body)
+		file.close()
+	var replay = Formats.parse_replay(path)
+	if replay.empty():
+		dir.remove(path)
+		return _fail("This replay is in a format the game can't read")
+
+	var song:Song = null
+	var known = str(LocalRatings.load_data().get("online",{}).get(str(replay.map_id),""))
+	for id in [known,replay.legacy_id]:
+		if id != "" and Rhythia.registry_song.idx_id.has(id):
+			song = Rhythia.registry_song.get_item(id)
+			break
+	if song == null:
+		Globals.notify(Globals.NOTIFY_INFO,"Downloading the map...","Watch Replay")
+		var body = to_json({session = "", id = replay.map_id})
+		if watch_api.request(API + "getBeatmapPage",["Content-Type: application/json"],true,HTTPClient.METHOD_POST,body) != OK:
+			return _fail("Couldn't look up the map")
+		var page_body = _fetched(yield(watch_api,"request_completed"))
+		var data = null if page_body == null else _response(HTTPRequest.RESULT_SUCCESS,200,page_body)
+		if data == null or !(data.get("beatmap") is Dictionary): return _fail("Couldn't find the map online")
+		var map_url = _text(data.beatmap,"beatmapFile")
+		if !map_url.begins_with("https://"): return _fail("The map has no download")
+		if watch_api.request(map_url.replace(" ","%20")) != OK: return _fail("Couldn't download the map")
+		var bytes = _fetched(yield(watch_api,"request_completed"))
+		if bytes == null or bytes.size() < 4: return _fail("Couldn't download the map")
+		var is_sspm = bytes.subarray(0,3).get_string_from_ascii() == "SS+m"
+		var target = Rhythia.user_map_dir.plus_file("rhythia_%d.%s" % [replay.map_id,"sspm" if is_sspm else "rhm"])
+		if !dir.dir_exists(Rhythia.user_map_dir): dir.make_dir_recursive(Rhythia.user_map_dir)
+		var file = File.new()
+		if file.open(target,File.WRITE) != OK: return _fail("Couldn't save the map")
+		file.store_buffer(bytes)
+		file.close()
+		if is_sspm:
+			song = Song.new()
+			if song.load_from_sspm(target) is String: return _fail("Couldn't load the map")
+			if Rhythia.registry_song.idx_id.has(song.id):
+				song = Rhythia.registry_song.get_item(song.id)
+				dir.remove(target)
+			else:
+				Rhythia.registry_song.add_item(song)
+		else:
+			var imported = Formats.import_map(target) # .rhm or .phxm, told apart by content
+			dir.remove(target)
+			if imported is String: return _fail(imported)
+			song = imported
+		var saved = LocalRatings.load_data()
+		var online = saved.get("online",{})
+		online[str(replay.map_id)] = song.id
+		saved.online = online
+		LocalRatings.save_data(saved)
+		get_tree().call_group("map_list","refresh_songs")
+
+	watching = false
+	Rhythia.replay = Replay.new()
+	Rhythia.replay.external_song = song
+	Rhythia.replaying = true
+	Rhythia.replay_path = path
+	get_tree().root.get_node("Menu").black_fade_target = true
+	yield(get_tree().create_timer(0.35),"timeout")
+	get_tree().change_scene("res://scenes/loaders/songload.tscn")
 
 func _on_scores(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	if scores_box == null or !is_instance_valid(scores_box): return

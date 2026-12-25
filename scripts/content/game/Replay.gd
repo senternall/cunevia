@@ -25,6 +25,83 @@ var end_ms:float = 0
 
 var read_start_offset:int = 0
 
+const Formats = preload("res://scripts/content/Formats.gd")
+var samples:Array = [] # external replays: cursor samples, oldest first
+var external_song:Song # set when the caller already knows which map this is
+var hardrock_scale:float = 0 # 0 keeps the game's own hardrock size
+
+func _find_song(data:Dictionary) -> Song:
+	if external_song: return external_song
+	var registry = Rhythia.registry_song
+	var ids:Array = [data.legacy_id, data.legacy_id.get_basename()]
+	if data.map_id > 0:
+		ids.append("rhythia_%d" % data.map_id)
+		var known = preload("res://scripts/LocalRatings.gd").load_data().get("online",{})
+		ids.append(known.get(str(data.map_id),""))
+	for candidate in ids:
+		if candidate != "" and registry.idx_id.has(candidate):
+			return registry.get_item(candidate)
+	return null
+
+# .rhr (Steam client) and .phxr (open-source client)
+func _read_external(path:String):
+	yield(Rhythia.get_tree(),"idle_frame") # callers yield on done_loading
+	var data = Formats.parse_replay(path)
+	if data.empty() or data.frames.size() < 3:
+		replay_error("The replay could not be read. You will now be returned to the main menu.")
+		return
+	var fsong = _find_song(data)
+	if !fsong:
+		replay_error("Could not find the map used by this replay. Import the map first.\n(map: %s, online id: %d)" % [data.legacy_id,data.map_id])
+		return
+	song = fsong
+	Rhythia.selected_song = fsong
+	id = path.get_file().get_basename()
+	sv = 4
+	
+	var parts:Array = ["hitw:55", "hbox:1.14", "ar:1", "s:c%.2f" % data.speed]
+	if data.start_ms > 0: parts.append("so:%f" % data.start_ms)
+	var names = {mod_hardrock="m_hardrock", mod_ghost="m_ghost", Ghost="m_ghost",
+		mod_nearsighted="m_nsight", mod_chaos="m_chaos", Chaos="m_chaos", Earthquake="m_earthquake",
+		mod_sudden_death="m_sd", mod_mirror="m_mirror_x", HFlip="m_mirror_x",
+		mod_mirror_y="m_mirror_y", VFlip="m_mirror_y"}
+	for mod in data.mods:
+		if names.has(mod): parts.append(names[mod])
+		if mod == "mod_double_mirror": parts.append_array(["m_mirror_x","m_mirror_y"])
+	if !data.failed: parts.append("m_nofail") # a passed run must not die to our health model
+	Rhythia.apply_state(Rhythia.parse_pb_str(PoolStringArray(parts).join(";")))
+	settings.cam_unlock = data.spin
+	if data.kind == "rhr":
+		if "mod_hardrock" in data.mods: hardrock_scale = 1.15
+	else:
+		settings.approach_rate = data.approach_rate
+		settings.spawn_distance = data.spawn_distance
+		settings.parallax = data.parallax
+		settings.fov = data.fov
+	
+	# The game numbers notes from the start offset
+	var notes = song.read_notes()
+	var skipped = 0
+	while skipped < notes.size() and notes[skipped][2] < data.start_ms: skipped += 1
+	if data.kind == "rhr":
+		Formats.fix_timebase(notes,data)
+		var hits = Formats.match_hits(notes,data)
+		for i in hits: note_results[i - skipped] = true
+	else:
+		for i in range(data.results.size()):
+			note_results[int(data.first_note) + i - skipped] = data.results[i]
+	
+	# client space -> cursor space, newest first, strictly increasing times
+	var last = -1e12
+	for f in data.frames:
+		if f.z <= last: continue
+		last = f.z
+		samples.append(Vector3(1 + f.x, 1 - f.y, f.z))
+	end_ms = last
+	loaded = true
+	emit_signal("done_loading")
+
+
 func replay_error(txt:String):
 	Rhythia.get_tree().paused = true
 	Globals.confirm_prompt.s_alert.play()
@@ -70,7 +147,10 @@ func read_data(from_path:String=""):
 			debug_txt = { source_path = from_path }
 			update_debug_text()
 		
-		if from_path:
+		if from_path.get_extension().to_lower() in ["rhr","phxr"]:
+			_read_external(from_path)
+		
+		elif from_path:
 			var err:int = file.open(from_path,File.READ)
 			
 			debug_txt.autoplayer = false
@@ -276,8 +356,23 @@ func read_data(from_path:String=""):
 var last_ms:float = -100000000000
 var last_pos_offset:int = 0
 
+# Straight lines between samples; works for any ms, so it can't drift
+func _sample_at(ms:float) -> Vector2:
+	var low = 0
+	var high = samples.size() - 1
+	while low < high:
+		var mid = (low + high) / 2
+		if samples[mid].z < ms: low = mid + 1
+		else: high = mid
+	var b:Vector3 = samples[low]
+	var a:Vector3 = samples[max(low - 1,0)]
+	var t = 1.0 if b.z <= a.z else clamp((ms - a.z) / (b.z - a.z),0,1)
+	return Vector2(a.x,a.y).linear_interpolate(Vector2(b.x,b.y),t)
+
 func get_cursor_position(ms:float):
-	if autoplayer:
+	if !samples.empty():
+		return _sample_at(ms)
+	elif autoplayer:
 		return Vector2(1,-1)*dance.update(ms)
 	else:
 		var start_off:int = last_pos_offset
