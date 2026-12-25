@@ -6,17 +6,76 @@ var star_row:Control
 var requested:Dictionary = {}
 const ReplayList = preload("res://scripts/ui/menu/ReplayList.gd")
 var replays:Control
+const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
+const MapDataCache = preload("res://scripts/content/MapDataCache.gd")
+var cover_task:Node
+var notes_task:Node
+
+func make_task(callback:String) -> Node:
+	var task = LatestTask.new()
+	task.connect("done",self,callback)
+	add_child(task)
+	return task
+
+# Both run on a background thread
+func read_cover(map:Song):
+	return MapDataCache.make_thumb(map,false)
+
+# Reads a private copy, so the shared map is never touched from the thread
+func read_notes_copy(map:Song) -> Array:
+	var copy = Song.new()
+	match map.songType:
+		Globals.MAP_SSPM, Globals.MAP_SSPM2: copy.load_from_sspm(map.filePath)
+		Globals.MAP_TXT: copy.setup_from_file(map.initFile,map.musicFile)
+		Globals.MAP_RAW: copy.setup_from_data(map.rawData,map.musicFile)
+		Globals.MAP_VULNUS: copy.setup_from_vulnus_json(map.filePath,map.musicFile)
+		_: return []
+	return copy.read_notes()
+
+func on_cover(map:Song,texture:Texture):
+	if texture == null: return
+	MapDataCache.remember(map,texture)
+	if map == Rhythia.selected_song: show_cover(map,texture)
+
+func on_notes(map:Song,notes:Array):
+	if notes.empty(): return
+	var rater = LocalRatings.new()
+	rater.quiet = true
+	rater.connect("rated",self,"update")
+	add_child(rater)
+	rater.rate_unknown(map.id,notes)
+
+func show_cover(map:Song,texture:Texture):
+	for n in difficulty_btns:
+		n.get_node("Cover").visible = texture != null
+		n.get_node("Name").visible = texture == null
+		if texture: n.get_node("Cover").texture = texture
+		else: n.get_node("Name").text = map.name
+
+# Ratings and replays wait until the new selection has been drawn
+func update_slow_parts(map:Song):
+	if star_row: star_row.visible = false
+	if replays: replays.modulate.a = 0 # keeps its space, so nothing jumps
+	if is_inside_tree():
+		yield(get_tree(),"idle_frame")
+		yield(get_tree(),"idle_frame")
+	if map != Rhythia.selected_song: return
+	update_stars(map)
+	update_replays(map)
+	replays.modulate.a = 1
 
 func update_replays(map:Song):
 	if replays == null:
 		replays = ReplayList.new()
-		var panel = $RS/H2/EndInfo
-		panel.add_child(replays)
-		# fills the space under the personal best
-		replays.anchor_right = 1
-		replays.anchor_bottom = 1
-		replays.margin_top = 310
-		replays.margin_bottom = 90
+		# the whole bottom section, under both the personal best and modifiers
+		$RS.add_child(replays)
+		$RS.move_child(replays,$RS/H2.get_index() + 1)
+		replays.rect_min_size.y = 170
+		replays.size_flags_horizontal = SIZE_EXPAND_FILL
+		replays.size_flags_vertical = SIZE_EXPAND_FILL
+		replays.size_flags_stretch_ratio = 4
+		$RS/HSeparator5.size_flags_stretch_ratio = 0.5
+		$RS/HSeparator5.rect_min_size.y = 90 # clear of the version label
 	replays.show_song(map)
 
 func update_stars(map:Song):
@@ -38,13 +97,9 @@ func update_stars(map:Song):
 	elif !requested.has(map.id) and !map.is_broken:
 		# ask the site once per session for maps without a saved rating
 		requested[map.id] = true
-		var rater = LocalRatings.new()
-		rater.quiet = true
-		rater.connect("rated",self,"update")
-		add_child(rater)
-		var had_notes = !map.notes.empty()
-		rater.rate_unknown(map.id,map.read_notes().duplicate())
-		if !had_notes: map.discard_notes() # don't keep every browsed map in memory
+		if notes_task == null: notes_task = make_task("on_notes")
+		var dropped = notes_task.start(map,self,"read_notes_copy",map)
+		if dropped != null and dropped != map: requested.erase(dropped.id)
 
 func comma_sep(number):
 	var string = str(number)
@@ -93,8 +148,7 @@ func update(_s=null):
 	$RS/HMid/Difficulty.modulate = Globals.difficulty_colors.get(map.difficulty,Color("#ffffff"))
 	$RS/H1/Info/Data/Data.text = "%s - %s notes" % [get_time_ms(map.last_ms),comma_sep(map.note_count)]
 	
-	update_stars(map)
-	update_replays(map)
+	update_slow_parts(map)
 	
 	$RS/HMid/Difficulty.visible = true
 	
@@ -120,14 +174,14 @@ func update(_s=null):
 		var n:Panel = difficulty_btns[i]
 		n.visible = (map.difficulty == i-1)
 		n.get_node("F").visible = Rhythia.is_favorite(map.id)
-		if map.has_cover:
-			n.get_node("Name").visible = false
-			n.get_node("Cover").visible = true
-			n.get_node("Cover").texture = map.cover
-		else:
-			n.get_node("Cover").visible = false
-			n.get_node("Name").visible = true
-			n.get_node("Name").text = map.name
+	
+	var art = MapDataCache.thumb(map)
+	if art == null and map.has_cover:
+		art = map.loaded_cover()
+		if art == null:
+			if cover_task == null: cover_task = make_task("on_cover")
+			cover_task.start(map,self,"read_cover",map)
+	show_cover(map,art)
 	
 	if map.warning != "":
 		$RS/H1/Info/Warning.visible = true

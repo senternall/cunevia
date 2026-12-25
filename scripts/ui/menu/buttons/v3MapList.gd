@@ -453,7 +453,7 @@ func tween_length(delta):
 		var target = Vector2(size_x - 15 * abs(middle - i),90)
 		var current:Vector2 = btns[i].rect_min_size
 		if current.distance_squared_to(target) > 0.25:
-			btns[i].rect_min_size = current.linear_interpolate(target,1.0 - exp(-delta * 9))
+			btns[i].rect_min_size = current.linear_interpolate(target,1.0 - exp(-delta * 22))
 
 func _input(ev:InputEvent):
 	if is_visible_in_tree() and ev is InputEventMouseButton and ev.is_pressed():

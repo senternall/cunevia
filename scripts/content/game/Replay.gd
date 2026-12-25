@@ -3,7 +3,7 @@ class_name Replay
 
 const file_sig:PoolByteArray = PoolByteArray([0x53,0x73,0x2A,0x52])
 const current_sv:int = 4
-var debug:bool = OS.has_feature("debug")
+var debug:bool = false # set true to show the replay debug overlay
 
 var dance:DanceMover
 var song:Song

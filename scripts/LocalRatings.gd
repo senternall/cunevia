@@ -41,9 +41,12 @@ static func record_run(id:String,run:Dictionary,hits:int) -> bool:
 	var data = load_data()
 	data.play_count = int(data.get("play_count",0)) + 1
 	data.squares_hit = int(data.get("squares_hit",0)) + hits
+	var plays = data.get("plays",{})
+	plays[id] = int(plays.get(id,0)) + 1
+	data.plays = plays
 	var recent = data.get("recent",[])
 	recent.push_front(run)
-	if recent.size() > 10: recent.resize(10)
+	if recent.size() > 500: recent.resize(500) # the profile pages through these
 	data.recent = recent
 	run.id = id
 	var details = data.get("details",{})

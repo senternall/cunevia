@@ -26,6 +26,7 @@ var scores_api:HTTPRequest
 var avatar_api:HTTPRequest
 var avatar:TextureRect
 var scores_box:VBoxContainer
+const PAGE = 10
 var avg_labels:Array = []
 var page:int = 1
 var spin:bool = false
@@ -253,11 +254,83 @@ func show_me():
 
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
-	_local_list("Top scores",top.slice(0,9) if !top.empty() else [],true)
+	_local_list("Top scores",top,true)
 	_local_list("Recent scores",_of_kind(data,data.get("recent",[])),false)
+	_most_played(data)
 	rank_api.cancel_request()
 	if kind == "ranked": _find_rank(rp)
 	else: my_rank_label.text = "Only on this computer"
+
+# Counted from the play log and from saved replays, whichever knows more.
+# The log covers plays without replays; replays cover plays from before the log.
+func _play_counts(data:Dictionary) -> Array:
+	var replays:Dictionary = {}
+	var dir = Directory.new()
+	if dir.open(Globals.p("user://replays")) == OK:
+		dir.list_dir_begin(true)
+		var file = dir.get_next()
+		while file != "":
+			if file.get_extension() in ["sspr","sspre"]:
+				var id = file.get_basename().get_basename()
+				replays[id] = replays.get(id,0) + 1
+			file = dir.get_next()
+		dir.list_dir_end()
+	var logged = data.get("plays",{})
+	for id in logged:
+		replays[id] = max(int(logged[id]),replays.get(id,0))
+	var out:Array = []
+	for id in replays: out.append({id = id, plays = int(replays[id])})
+	out.sort_custom(self,"_by_plays")
+	return out
+
+func _by_plays(a,b):
+	if a.plays != b.plays: return a.plays > b.plays
+	return a.id < b.id
+
+func _most_played(data:Dictionary):
+	var box = _card(scores_box)
+	_big(_label(box,"Most played maps"),22)
+	var ranked = _play_counts(data)
+	if ranked.empty(): _label(box,"No plays yet.",GREY)
+	_paged(box,ranked,"_map_row")
+
+func _map_row(box:Node,entry:Dictionary,i:int):
+	var song = Rhythia.registry_song.get_item(entry.id)
+	var row = _button(box,"","_open_map",[entry.id])
+	row.rect_min_size.y = 36
+	row.disabled = song == null
+	var line = HBoxContainer.new()
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	line.add_constant_override("separation",16)
+	row.add_child(line)
+	line.set_anchors_and_margins_preset(Control.PRESET_WIDE,Control.PRESET_MODE_MINSIZE,8)
+	_label(line,"#%d" % (i + 1),GREY).rect_min_size.x = 40
+	_label(line,song.name if song else "%s (not installed)" % entry.id,Color.white,true)
+	_label(line,"%d %s" % [entry.plays,"play" if entry.plays == 1 else "plays"],BLUE)
+
+# Shows PAGE entries, then a button that appends the next ones in place,
+# so the page doesn't jump back to the top
+func _paged(box:Node,entries:Array,row_method:String):
+	var rows = VBoxContainer.new()
+	rows.add_constant_override("separation",6)
+	box.add_child(rows)
+	var more = Button.new()
+	more.text = "Load more"
+	more.mouse_filter = MOUSE_FILTER_PASS
+	more.size_flags_horizontal = SIZE_SHRINK_CENTER
+	box.add_child(more)
+	more.connect("pressed",self,"_next_page",[rows,more,entries,row_method])
+	_next_page(rows,more,entries,row_method)
+
+func _next_page(rows:Node,more:Button,entries:Array,row_method:String):
+	var from = rows.get_child_count()
+	for i in range(from,int(min(from + PAGE,entries.size()))):
+		call(row_method,rows,entries[i],i)
+	more.visible = rows.get_child_count() < entries.size()
+
+func _open_map(id:String):
+	get_viewport().get_node("Menu/Sidebar").press(0,false)
+	get_tree().call_group("map_list","open_song",id)
 
 func _set_kind(value:String):
 	kind = value
@@ -276,25 +349,27 @@ func _local_list(title:String,runs:Array,weighted:bool):
 	var box = _card(scores_box)
 	_big(_label(box,title),22)
 	if runs.empty(): _label(box,"No scores yet.",GREY)
-	var weight = 1.0
-	for run in runs:
-		var line = HBoxContainer.new()
-		line.add_constant_override("separation",16)
-		box.add_child(line)
-		var accuracy = float(run.get("accuracy",-1))
-		var passed = run.get("passed",true)
-		_label(line,_grade(accuracy) if passed else "F",BLUE).rect_min_size.x = 28
-		_label(line,"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",GREY).rect_min_size.x = 64
-		_label(line,str(run.title),Color.white,true)
-		if run.has("date"):
-			var date = OS.get_datetime_from_unix_time(int(run.date))
-			_label(line,"%04d-%02d-%02d" % [date.year,date.month,date.day],GREY)
-		if run.has("misses"): _label(line,"%d misses" % int(run.misses),GREY)
-		var text = "%d RP" % int(run.rp)
-		if weighted:
-			text = "%d RP (%d)" % [round(run.rp * weight),int(run.rp)]
-			weight *= 0.97
-		_label(line,text,BLUE).rect_min_size.x = 120
+	_paged(box,runs,"_weighted_row" if weighted else "_score_row")
+
+func _weighted_row(box:Node,run:Dictionary,i:int):
+	_score_row(box,run,i,pow(0.97,i))
+
+func _score_row(box:Node,run:Dictionary,_i:int,weight:float=0):
+	var line = HBoxContainer.new()
+	line.add_constant_override("separation",16)
+	box.add_child(line)
+	var accuracy = float(run.get("accuracy",-1))
+	var passed = run.get("passed",true)
+	_label(line,_grade(accuracy) if passed else "F",BLUE).rect_min_size.x = 28
+	_label(line,"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",GREY).rect_min_size.x = 64
+	_label(line,str(run.title),Color.white,true)
+	if run.has("date"):
+		var date = OS.get_datetime_from_unix_time(int(run.date))
+		_label(line,"%04d-%02d-%02d" % [date.year,date.month,date.day],GREY)
+	if run.has("misses"): _label(line,"%d misses" % int(run.misses),GREY)
+	var text = "%d RP" % int(run.rp)
+	if weight > 0: text = "%d RP (%d)" % [round(run.rp * weight),int(run.rp)]
+	_label(line,text,BLUE).rect_min_size.x = 120
 
 # The server can't look up a rank by RP, so binary search the leaderboard pages
 func _find_rank(rp:float):
