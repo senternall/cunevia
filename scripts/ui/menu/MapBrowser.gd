@@ -3,6 +3,7 @@ extends Panel
 const UIStyle = preload("res://scripts/ui/menu/UIStyle.gd")
 var page_margin:MarginContainer
 
+const Formats = preload("res://scripts/content/Formats.gd")
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 var rp_label:Label
 
@@ -18,8 +19,16 @@ var max_stars:SpinBox
 var max_length:SpinBox
 var tags:LineEdit
 var tiers:Array = []
-const TIERS = [["Any",0,20],["Beginner  0-3★",0,3],["Intermediate  3-5★",3,5],["Hard  5-7★",5,7],["Expert  7-20★",7,20]]
-const CARD = 216
+const TIERS = [["Any\nAll difficulties",0,20],["Beginner\n★ 0–3",0,3],["Intermediate\n★ 3–5",3,5],["Hard\n★ 5–7",5,7],["Expert\n★ 7–20",7,20]]
+const SORTS = [["newest","Newest"],["playCount","Most played"],["likeRatio","Most liked"],["starRating","Difficulty"],["length","Length"]]
+const DIFFICULTIES = ["","EASY","MEDIUM","HARD","LOGIC","TASUKETE"]
+var explicit:CheckButton
+var sort_key:String = "newest"
+var ascending:bool = false
+var sort_buttons:Array = []
+var grid_view:bool = false
+var view_buttons:Array = []
+var last_maps:Array = []
 const BLUE = Color("#3b82f6")
 var status_label:Label
 var search:LineEdit
@@ -62,42 +71,48 @@ func _ready():
 	page_margin.add_child(root)
 
 	var head = HBoxContainer.new()
-	root.add_child(head)
+	UIStyle.card(root,24).add_child(head)
 	var titles = VBoxContainer.new()
 	titles.size_flags_horizontal = SIZE_EXPAND_FILL
 	head.add_child(titles)
-	_label(titles,"Maps",Color.white,34,true)
-	_label(titles,"Discover, download, and install community maps.",UIStyle.GREY)
-	for child in titles.get_children():
-		child.clip_text = false
-	rp_label = Label.new()
-	rp_label.add_font_override("font",UIStyle.font(22,true))
-	rp_label.add_color_override("font_color",UIStyle.BLUE)
+	UIStyle.text(titles,"♪ Maps",UIStyle.BLUE,17,true)
+	UIStyle.text(titles,"Browse and install community maps",Color.white,26,true)
+	UIStyle.text(titles,"Discover, download, and install community maps.",UIStyle.GREY,15)
+	rp_label = UIStyle.text(head,"",UIStyle.BLUE,20,true)
 	rp_label.valign = Label.VALIGN_CENTER
-	head.add_child(rp_label)
 	_refresh_rp()
+
+	var filters = UIStyle.card(root)
+	var toggles = HBoxContainer.new()
+	toggles.add_constant_override("separation",8)
+	filters.add_child(toggles)
+	ranked = _toggle(toggles,"Gives RP",true)
+	explicit = _toggle(toggles,"Show explicit",true)
+	var gap = Control.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	toggles.add_child(gap)
+	for name in ["Detailed","Grid"]:
+		var view = _button(toggles,name,"_set_view",[name == "Grid"])
+		view.toggle_mode = true
+		view.pressed = name == "Detailed"
+		view_buttons.append(view)
 
 	var tier_bar = HBoxContainer.new()
 	tier_bar.add_constant_override("separation",8)
-	root.add_child(tier_bar)
+	filters.add_child(tier_bar)
 	for i in range(TIERS.size()):
 		var tier = _button(tier_bar,TIERS[i][0],"_pick_tier",[i])
 		tier.toggle_mode = true
 		tier.pressed = i == 0
 		tier.clip_text = true
-		tier.align = Button.ALIGN_CENTER
+		tier.align = Button.ALIGN_LEFT
 		tier.size_flags_horizontal = SIZE_EXPAND_FILL
 		tiers.append(tier)
 
 	var bar = HBoxContainer.new()
 	bar.add_constant_override("separation",8)
-	root.add_child(bar)
-	search = _line(bar,"Search maps by name...")
-	ranked = CheckButton.new()
-	ranked.text = "Ranked only"
-	ranked.pressed = true
-	ranked.connect("pressed",self,"_new_search")
-	bar.add_child(ranked)
+	filters.add_child(bar)
+	search = _line(bar,"Search maps by name, author, or genre...")
 	_button(bar,"Search","_new_search")
 	_button(bar,"Advanced filters","_toggle_advanced")
 
@@ -105,7 +120,7 @@ func _ready():
 	advanced.columns = 5
 	advanced.visible = false
 	advanced.add_constant_override("hseparation",8)
-	root.add_child(advanced)
+	filters.add_child(advanced)
 	for title in ["Minimum stars","Maximum stars","Max length (sec, 0 = any)","Author","Tag"]:
 		var label = Label.new()
 		label.text = title
@@ -117,6 +132,14 @@ func _ready():
 	max_length = _spin(0,36000)
 	author = _line(advanced,"Specific author")
 	tags = _line(advanced,"Specific tags")
+
+	var sorts = HBoxContainer.new()
+	root.add_child(sorts)
+	for entry in SORTS:
+		var button = _button(sorts,entry[1],"_set_sort",[entry[0]])
+		button.toggle_mode = true
+		sort_buttons.append(button)
+	_show_sort()
 
 	list = GridContainer.new()
 	list.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -171,15 +194,47 @@ func _pick_tier(index:int):
 func _toggle_advanced():
 	advanced.visible = !advanced.visible
 
-func _square(card:Control):
-	if card.rect_min_size.y != card.rect_size.x:
-		card.rect_min_size.y = card.rect_size.x
+func _toggle(parent:Node,text:String,on:bool) -> CheckButton:
+	var toggle = CheckButton.new()
+	toggle.text = text
+	toggle.pressed = on
+	toggle.connect("pressed",self,"_new_search")
+	parent.add_child(toggle)
+	return toggle
+
+func _set_sort(key:String):
+	ascending = !ascending if key == sort_key else false
+	sort_key = key
+	_show_sort()
+	_new_search()
+
+func _show_sort():
+	for i in range(SORTS.size()):
+		var on = SORTS[i][0] == sort_key
+		sort_buttons[i].pressed = on
+		sort_buttons[i].text = SORTS[i][1] + ((" ↑" if ascending else " ↓") if on else "")
+
+func _set_view(grid:bool):
+	grid_view = grid
+	view_buttons[0].pressed = !grid
+	view_buttons[1].pressed = grid
+	_fit_columns()
+	_show_maps()
+
+# The site matches titles in their dashed form
+func _slug(text:String) -> String:
+	var out = ""
+	for c in text.strip_edges():
+		if c in " -.": out += "-"
+		elif !(c in "!\"#$%&'()*+,/:;<=>?@[\\]^_`{|}~"): out += c
+	while "--" in out: out = out.replace("--","-")
+	return out.trim_prefix("-").trim_suffix("-")
 
 func _fit_columns():
 	if list == null: return
 	UIStyle.center(page_margin)
 	var width = min(scroll.rect_size.x - 48,UIStyle.WIDTH)
-	list.columns = int(max(1,(width + 14) / 230))
+	list.columns = int(max(1,(width + 12) / (250 if grid_view else 440)))
 
 func _line(parent:Node,hint:String) -> LineEdit:
 	var line = LineEdit.new()
@@ -229,13 +284,16 @@ func _fetch():
 		return
 	api.cancel_request()
 	var body = {session = "", page = page}
-	if search.text != "": body.textFilter = search.text
+	if search.text != "": body.textFilter = _slug(search.text)
 	if author.text != "": body.authorFilter = author.text
 	if tags.text != "": body.tagsFilter = tags.text
 	if min_stars.value > 0: body.minStars = int(min_stars.value)
 	if max_stars.value < 20: body.maxStars = int(max_stars.value)
 	if max_length.value > 0: body.maxLength = int(max_length.value) * 1000
 	if ranked.pressed: body.status = "RANKED"
+	body.sort = sort_key
+	body.sortDirection = "asc" if ascending else "desc"
+	body.showExplicit = explicit.pressed
 	status_label.text = "Loading..."
 	prev_button.disabled = true
 	next_button.disabled = true
@@ -252,6 +310,14 @@ func _on_page(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 		status_label.text = "Couldn't load maps: " + reason
 		return
 	loaded = true
+	last_maps = data.beatmaps
+	_show_maps()
+	next_button.disabled = data.beatmaps.size() < int(data.get("viewPerPage",50))
+	status_label.text = "Page %d, %d maps" % [page,data.beatmaps.size()]
+	scroll.scroll_vertical = 0
+	_fill_workers()
+
+func _show_maps():
 	for worker in covers:
 		worker.cancel_request()
 	jobs.clear()
@@ -259,14 +325,11 @@ func _on_page(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	textures.clear()
 	cards.clear()
 	for child in list.get_children():
+		list.remove_child(child)
 		child.queue_free()
-	for map in data.beatmaps:
+	for map in last_maps:
 		_add_row(map)
 	_pass_wheel(list)
-	next_button.disabled = data.beatmaps.size() < int(data.get("viewPerPage",50))
-	status_label.text = "Page %d, %d maps" % [page,data.beatmaps.size()]
-	scroll.scroll_vertical = 0
-	_fill_workers()
 
 func _text(map:Dictionary,key:String,fallback:String="") -> String:
 	var value = map.get(key)
@@ -289,61 +352,55 @@ func _label(parent:Node,text:String,color:Color=Color.white,size:int=0,bold:bool
 func _add_row(map:Dictionary):
 	var stars = float(_text(map,"starRating","0"))
 	var card = Control.new()
-	card.rect_min_size = Vector2(CARD,CARD)
+	card.rect_min_size = Vector2(0,190)
 	card.size_flags_horizontal = SIZE_EXPAND_FILL
-	card.connect("resized",self,"_square",[card])
 	list.add_child(card)
 
 	var back = Panel.new()
-	back.add_stylebox_override("panel",_box(Color("#1f1f23")))
+	back.add_stylebox_override("panel",_box(UIStyle.CARD,UIStyle.LINE,1))
 	card.add_child(back)
 	back.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 
 	var cover = TextureRect.new()
 	cover.expand = true
 	cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	card.add_child(cover)
-	cover.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	cover.rect_clip_content = true
+	_place(card,cover,0,0,1,0,1,1,-1,146)
 	if _text(map,"image").begins_with("http"):
 		cover.texture = blank
 		cards.append([cover,_text(map,"image")])
 
-	var border = Panel.new()
-	border.mouse_filter = MOUSE_FILTER_IGNORE
-	border.add_stylebox_override("panel",_box(Color(0,0,0,0),_star_color(stars),2))
-	card.add_child(border)
-	border.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	var shade = ColorRect.new()
+	shade.color = Color(0,0,0,0.35)
+	_place(card,shade,0,0,1,0,1,1,-1,146)
+	var fade = ColorRect.new()
+	fade.color = Color(0,0,0,0.55)
+	_place(card,fade,0,0,1,0,1,104,-1,146)
 
-	var strip = PanelContainer.new()
-	strip.add_stylebox_override("panel",_box(Color(0.03,0.03,0.04,0.94)))
-	card.add_child(strip)
-	strip.anchor_top = 1
-	strip.anchor_right = 1
-	strip.anchor_bottom = 1
-	strip.margin_left = 6
-	strip.margin_right = -6
-	strip.margin_top = -86
-	strip.margin_bottom = -6
-	strip.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var title = UIStyle.text(card,_text(map,"title","Untitled"),Color.white,18,true)
+	title.clip_text = true
+	_place_existing(title,0,0,1,0,12,114,-12,140)
 
-	var info = VBoxContainer.new()
-	info.add_constant_override("separation",0)
-	strip.add_child(info)
+	var left = VBoxContainer.new()
+	card.add_child(left)
+	left.rect_position = Vector2(10,10)
+	if _is_ranked(map): _pill(left,"RANKED",Color.white,Color("#1e40af"))
+	var difficulty = int(float(_text(map,"difficulty","0")))
+	if difficulty > 0 and difficulty < DIFFICULTIES.size():
+		_pill(left,DIFFICULTIES[difficulty],Color.white,Color(0.3,0.1,0.45,0.9) if difficulty == 4 else Color(0.05,0.05,0.06,0.85))
+
 	var seconds = int(float(_text(map,"length","0")) / 1000)
-	_label(info,_text(map,"title","Untitled"),Color.white,17,true)
-	_label(info,"Mapped by " + _text(map,"ownerUsername","Unknown"),Color("#d4d4d8"),14)
-	_label(info,"★ %.2f  ·  %d:%02d  ·  %d plays" % [stars,seconds / 60,seconds % 60,int(float(_text(map,"playcount","0")))],_star_color(stars),14,true)
-	strip.hint_tooltip = _text(map,"title")
+	var right = VBoxContainer.new()
+	right.alignment = BoxContainer.ALIGN_BEGIN
+	_place(card,right,1,0,1,0,-96,8,-8,108)
+	var dark = Color(0.05,0.05,0.06,0.85)
+	_pill(right,"%.2f ★" % stars,_star_color(stars),dark)
+	_pill(right,"%02d:%02d" % [seconds / 60,seconds % 60],Color.white,dark)
+	_pill(right,"%d ▶" % int(float(_text(map,"playcount","0"))),Color.white,dark)
 
-	if _is_ranked(map):
-		var badge = Label.new()
-		badge.text = "RP"
-		badge.align = Label.ALIGN_CENTER
-		badge.valign = Label.VALIGN_CENTER
-		badge.add_stylebox_override("normal",_box(BLUE))
-		card.add_child(badge)
-		badge.rect_position = Vector2(8,8)
-		badge.rect_size = Vector2(32,28)
+	var mapper = UIStyle.text(card,"Mapped by " + _text(map,"ownerUsername","Unknown"),UIStyle.GREY,15)
+	mapper.clip_text = true
+	_place_existing(mapper,0,0,1,0,14,158,-126,180)
 
 	var button = _button(card,"Download","_noop")
 	button.disconnect("pressed",self,"_noop")
@@ -359,14 +416,28 @@ func _add_row(map:Dictionary):
 		job.button = button
 		button.text = "..." if active.values().has(job) else "Queued"
 		button.disabled = true
-	button.anchor_left = 1
-	button.anchor_right = 1
-	button.margin_left = -112
+	_place_existing(button,1,0,1,0,-112,153,-10,183)
 	button.add_font_override("font",UIStyle.font(15,true))
-	button.add_stylebox_override("normal",UIStyle.box(Color(0.05,0.06,0.09,0.9),UIStyle.BLUE,1,8))
-	button.margin_right = -8
-	button.margin_top = 8
-	button.margin_bottom = 36
+
+func _place(parent:Control,node:Control,al:float,at:float,ar:float,ab:float,l:float,t:float,r:float,b:float):
+	parent.add_child(node)
+	node.mouse_filter = MOUSE_FILTER_IGNORE
+	_place_existing(node,al,at,ar,ab,l,t,r,b)
+
+func _place_existing(node:Control,al:float,at:float,ar:float,ab:float,l:float,t:float,r:float,b:float):
+	node.anchor_left = al
+	node.anchor_top = at
+	node.anchor_right = ar
+	node.anchor_bottom = ab
+	node.margin_left = l
+	node.margin_top = t
+	node.margin_right = r
+	node.margin_bottom = b
+
+func _pill(parent:Node,text:String,color:Color,back:Color):
+	var label = UIStyle.text(parent,text,color,13,true)
+	label.add_stylebox_override("normal",UIStyle.box(back,UIStyle.LINE,0,9))
+	label.size_flags_horizontal = SIZE_SHRINK_END if parent.get_parent() is Control and parent.anchor_left == 1 else 0
 
 func _noop():
 	pass
@@ -506,7 +577,7 @@ func _next_downloads():
 		while !active.has(worker) and !download_queue.empty():
 			var job = download_queue.pop_front()
 			worker.download_file = job.path + ".part"
-			if worker.request(job.url.replace(" ","%20")) == OK:
+			if worker.request(job.url.replace(" ","%20").replace("#","%23")) == OK:
 				active[worker] = job
 				_set_button(job,"...",true)
 			else:
@@ -536,16 +607,30 @@ func _on_download(result:int,code:int,_headers:PoolStringArray,_body:PoolByteArr
 		if file.open(job.path + ".part",File.READ) == OK:
 			magic = file.get_buffer(4).get_string_from_ascii()
 			file.close()
-		if magic != "SS+m":
-			error = "That map isn't in .sspm format"
-		else:
+		if magic == "SS+m":
 			dir.rename(job.path + ".part",job.path)
 			error = _register(job.path,job.rating,job.id)
+		elif magic.begins_with("PK"): # .rhm and .phxm are zip archives
+			error = _import_zip(job)
+		else:
+			error = "That download isn't a map file"
 	if error != "":
 		dir.remove(job.path + ".part")
 	_set_button(job,"Retry" if error != "" else "Open",false)
 	_next_downloads()
 	if error != "": status_label.text = error
+
+func _import_zip(job:Dictionary) -> String:
+	var dir = Directory.new()
+	var source = job.path.get_basename() + ".rhm"
+	dir.rename(job.path + ".part",source)
+	var song = Formats.import_map(source)
+	dir.remove(source)
+	if song is String: return song
+	LocalRatings.remember_map(song.id,job.rating[0],job.rating[1])
+	_remember_online(job.id,song.id)
+	added_songs = true
+	return ""
 
 func _register(path:String,rating:Array,online_id:int) -> String:
 	var song = Song.new()

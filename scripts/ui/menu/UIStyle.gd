@@ -1,20 +1,25 @@
 extends Reference
 
 # Shared look for the online pages
-const BG = Color("#0d0e12")
-const CARD = Color("#171920")
-const RAISED = Color("#20232c")
-const LINE = Color("#2c303b")
-const BLUE = Color("#4f8cff")
+const BG = Color("#0a0a0b")
+const CARD = Color("#121214")
+const RAISED = Color("#1c1c1f")
+const LINE = Color("#29292e")
+const BLUE = Color("#3b82f6")
 const GREY = Color("#9aa0ad")
-const WIDTH = 1280
+const WIDTH = 1040
+
+const FONTS = {} # shared, so each size is only rasterised once
 
 static func font(size:int,bold:bool=false) -> DynamicFont:
+	var key = size * 2 + int(bold)
+	if FONTS.has(key): return FONTS[key]
 	var f = DynamicFont.new()
 	f.size = size
 	f.use_filter = true
 	f.font_data = load("res://assets/font/Lato/Lato-%s.ttf" % ("Bold" if bold else "Regular"))
 	f.add_fallback(load("res://assets/font/Noto_Sans_JP/NotoSansJP-Medium.otf"))
+	FONTS[key] = f
 	return f
 
 static func box(color:Color,border:Color=LINE,width:int=0,pad:int=12) -> StyleBoxFlat:
@@ -48,6 +53,26 @@ static func make_theme() -> Theme:
 	t.set_color("font_color","LineEdit",Color.white)
 	t.set_color("font_color","Label",Color.white)
 	return t
+
+# A bordered section, like the cards on rhythia.com
+static func card(parent:Node,pad:int=18,color:Color=CARD) -> VBoxContainer:
+	var panel = PanelContainer.new()
+	panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	panel.add_stylebox_override("panel",box(color,LINE,1,pad))
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(panel)
+	var inside = VBoxContainer.new()
+	inside.add_constant_override("separation",10)
+	panel.add_child(inside)
+	return inside
+
+static func text(parent:Node,value:String,color:Color=Color.white,size:int=17,bold:bool=false) -> Label:
+	var label = Label.new()
+	label.text = value
+	label.add_color_override("font_color",color)
+	label.add_font_override("font",font(size,bold))
+	parent.add_child(label)
+	return label
 
 # Keeps the page a readable width in the middle of wide screens
 static func center(margin:MarginContainer):

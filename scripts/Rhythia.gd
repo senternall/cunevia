@@ -2564,3 +2564,7 @@ func do_init(_ud=null):
 		yield(Globals.confirm_prompt,"done_closing")
 	is_init = false
 	emit_signal("init_stage_reached","Waiting for menu",true)
+
+# Let a running ratings save finish before the game closes
+func _exit_tree():
+	load("res://scripts/LocalRatings.gd").flush()

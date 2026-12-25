@@ -15,6 +15,7 @@ var task:Node
 var queue:Array = []
 var changed:bool = false
 var running:bool = false
+var unsaved:int = 0
 
 func _ready():
 	task = LatestTask.new()
@@ -22,6 +23,7 @@ func _ready():
 	add_child(task)
 
 func _notification(what):
+	if what == NOTIFICATION_EXIT_TREE: _save()
 	if what == NOTIFICATION_PREDELETE: helper.free()
 
 func scan():
@@ -32,14 +34,17 @@ func scan():
 	var dir = Directory.new()
 	if dir.open(folder) != OK: return
 	queue = []
+	var library:Dictionary = {} # built once; a registry miss searches every map
 	dir.list_dir_begin(true)
 	var name = dir.get_next()
 	while name != "":
 		if name.get_extension() in ["sspr","sspre"] and !scanned.has(name):
 			var id = name.get_basename().get_basename()
-			var song = Rhythia.registry_song.get_item(id)
 			# maps without a star rating or not installed are left for a later scan
-			if song and data.maps.has(id):
+			if data.maps.has(id) and library.empty():
+				for item in Rhythia.registry_song.get_items(): library[item.id] = item
+			var song = library.get(id) if data.maps.has(id) else null
+			if song:
 				queue.append({file = name, path = folder.plus_file(name), id = id, note_count = song.note_count, title = song.name})
 		name = dir.get_next()
 	dir.list_dir_end()
@@ -50,6 +55,7 @@ func scan():
 
 func _read_next():
 	if queue.empty():
+		_save()
 		running = false
 		emit_signal("finished",changed)
 		return
@@ -69,8 +75,15 @@ func _on_read(_key,batch:Array):
 	for entry in batch:
 		data.scanned[entry.file] = true
 		if _count(data,entry): changed = true
-	LocalRatings.save_data(data)
+	# writing the whole file after every batch stutters, so save now and then
+	unsaved += 1
+	if unsaved >= 20: _save()
 	_read_next()
+
+func _save():
+	if unsaved == 0: return
+	unsaved = 0
+	LocalRatings.save_data(LocalRatings.load_data())
 
 # Same rules as a freshly played run (Game.award_local_rp)
 func _count(data:Dictionary,entry:Dictionary) -> bool:

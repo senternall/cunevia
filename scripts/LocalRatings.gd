@@ -13,7 +13,12 @@ static func is_ranked_speed(speed:float) -> bool:
 		if abs(speed - allowed) < 0.001: return true
 	return false
 
+# The file is parsed once and then kept: it grows with every counted replay, and
+# parsing it on each lookup froze the menus. save_data() is the only writer.
+const CACHE = {}
+
 static func load_data() -> Dictionary:
+	if CACHE.has("data"): return CACHE.data
 	var data = {}
 	var file = File.new()
 	if file.open(PATH,File.READ) == OK:
@@ -27,14 +32,59 @@ static func load_data() -> Dictionary:
 		data.rbest = data.best.duplicate(true)
 		data.rdetails = data.get("details",{}).duplicate(true)
 	if !data.has("rdetails"): data.rdetails = {}
+	CACHE.data = data
 	return data
 
+# Turning a big profile into JSON takes long enough to freeze a frame (dying
+# saves it every time), so a thread does that from a snapshot
 static func save_data(data:Dictionary):
+	CACHE.data = data
 	data.erase("custom")
-	var file = File.new()
-	if file.open(PATH,File.WRITE) == OK:
-		file.store_string(to_json(data))
-		file.close()
+	var copy:Dictionary = {}
+	for key in data:
+		var value = data[key]
+		copy[key] = value.duplicate() if value is Dictionary or value is Array else value
+	if !CACHE.has("writer"): CACHE.writer = Writer.new()
+	CACHE.writer.save(copy,PATH)
+
+# Waits for the last save to reach the disk
+static func flush():
+	if CACHE.has("writer"): CACHE.writer.finish()
+
+# Only the newest snapshot matters, so saves made while writing replace each other
+class Writer:
+	var thread:Thread = Thread.new()
+	var lock:Mutex = Mutex.new()
+	var next = null
+	var busy:bool = false
+
+	func save(data:Dictionary,path:String):
+		lock.lock()
+		next = data
+		var start = !busy
+		busy = true
+		lock.unlock()
+		if !start: return
+		finish()
+		thread.start(self,"_run",path)
+
+	func finish():
+		if thread.is_active(): thread.wait_to_finish()
+
+	func _run(path:String):
+		while true:
+			lock.lock()
+			var data = next
+			next = null
+			if data == null: busy = false
+			lock.unlock()
+			if data == null: return
+			# written beside the real file first, so a crash can't truncate it
+			var file = File.new()
+			if file.open(path + ".tmp",File.WRITE) != OK: continue
+			file.store_string(to_json(data))
+			file.close()
+			Directory.new().rename(path + ".tmp",path)
 
 # Returns true if the run set a new best RP on that map
 static func record_run(id:String,run:Dictionary,hits:int) -> bool:
@@ -64,6 +114,8 @@ static func record_run(id:String,run:Dictionary,hits:int) -> bool:
 
 static func remember_map(id:String,stars:float,ranked:bool):
 	var data = load_data()
+	var known = data.maps.get(id)
+	if known != null and is_equal_approx(float(known.stars),stars) and known.ranked == ranked: return
 	data.maps[id] = {stars = stars, ranked = ranked}
 	save_data(data)
 
@@ -128,6 +180,8 @@ func _on_stars(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,i
 			var saved = load_data()
 			var run = saved.get("details",{}).get(id)
 			if run != null and run.rp == 0 and run.has("mult"):
+				run = run.duplicate() # a save may still be reading the old one
+				saved.details[id] = run
 				run.rp = rp_for(stars * run.mult,run.accuracy)
 				saved.best[id] = run.rp
 				if run.get("legal",true):

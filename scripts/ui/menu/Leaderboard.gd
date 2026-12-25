@@ -6,7 +6,8 @@ var page_margin:MarginContainer
 
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 var rank_api:HTTPRequest
-var my_rank:int = 0
+var my_rank:int = 0 # ranked position, shown on the leaderboard
+var rank_kind:String = "ranked"
 var my_rank_label:Label
 var low_page:int = 1
 var high_page:int = 1
@@ -15,6 +16,23 @@ var searched_rp:float = -1
 var kind:String = "ranked"
 const KINDS = {"ranked":"Ranked","unranked":"Unranked"}
 var importer:Node
+const ImageLoader = preload("res://scripts/ui/menu/ImageLoader.gd")
+const MODES = {"lock":"Lock","spin":"Spin","vr":"VR"}
+const DEFAULTS = {name="You",country="",about="",avatar=false,banner=false,kind="ranked"}
+const AVATAR_PATH = "user://profile_avatar.png"
+const BANNER_PATH = "user://profile_banner.png"
+var images:Node
+var mode:String = "lock"
+var country:String = ""
+var inactive:bool = false
+var rows_box:VBoxContainer
+var search_api:HTTPRequest
+var search_timer:Timer
+var search_text:String = ""
+var editor:Control
+var fields:Dictionary = {}
+var file_dialog:FileDialog
+var picking:String = ""
 
 # Player leaderboard and profiles from rhythia.com
 const API = "https://production.rhythia.com/api/"
@@ -25,15 +43,12 @@ var scroll:ScrollContainer
 var content:VBoxContainer
 var api:HTTPRequest
 var scores_api:HTTPRequest
-var avatar_api:HTTPRequest
 var watch_api:HTTPRequest
 var watching:bool = false
-var avatar:TextureRect
 var scores_box:VBoxContainer
 const PAGE = 10
 var avg_labels:Array = []
 var page:int = 1
-var spin:bool = false
 var profile_id:int = -1 # -1 board, -2 your own profile
 var loaded:bool = false
 
@@ -54,7 +69,21 @@ func _ready():
 
 	api = _http("_on_data")
 	scores_api = _http("_on_scores")
-	avatar_api = _http("_on_avatar")
+	search_api = _http("_on_search")
+	images = ImageLoader.new()
+	add_child(images)
+	search_timer = Timer.new()
+	search_timer.one_shot = true
+	search_timer.wait_time = 0.35
+	search_timer.connect("timeout",self,"_run_search")
+	add_child(search_timer)
+	file_dialog = FileDialog.new()
+	file_dialog.mode = FileDialog.MODE_OPEN_FILE
+	file_dialog.access = FileDialog.ACCESS_FILESYSTEM
+	file_dialog.filters = PoolStringArray(["*.png, *.jpg, *.jpeg, *.webp ; Images"])
+	file_dialog.connect("file_selected",self,"_picked")
+	add_child(file_dialog)
+	kind = _prefs().kind
 	rank_api = _http("_on_rank")
 	watch_api = HTTPRequest.new()
 	add_child(watch_api)
@@ -141,8 +170,12 @@ func _clear():
 	watch_api.cancel_request()
 	if watching: watch_api.emit_signal("request_completed",HTTPRequest.RESULT_REQUEST_FAILED,0,PoolStringArray(),PoolByteArray())
 	scores_api.cancel_request()
-	avatar_api.cancel_request()
-	avatar = null
+	search_api.cancel_request()
+	search_timer.stop()
+	images.clear()
+	rows_box = null
+	editor = null
+	fields = {}
 	scores_box = null
 	scroll.scroll_vertical = 0
 	for child in content.get_children():
@@ -155,64 +188,347 @@ func show_board():
 	profile_id = -1
 	_clear()
 	_button(content,"< My profile","show_me").size_flags_horizontal = 0
-	_big(_label(content,"Leaderboards"),34)
-	var bar = HBoxContainer.new()
-	content.add_child(bar)
-	_button(bar,"Lock","_set_spin",[false]).disabled = !spin
-	_button(bar,"Spin","_set_spin",[true]).disabled = spin
-	_label(content,"Loading...",GREY)
-	_post(api,"getLeaderboard",{page = page,spin = spin})
 
-func _set_spin(value:bool):
-	spin = value
+	var head = HBoxContainer.new()
+	UIStyle.card(content,24).add_child(head)
+	var titles = VBoxContainer.new()
+	titles.size_flags_horizontal = SIZE_EXPAND_FILL
+	head.add_child(titles)
+	UIStyle.text(titles,"Leaderboards",UIStyle.BLUE,17,true)
+	UIStyle.text(titles,"Compete and track your performance",Color.white,26,true)
+	UIStyle.text(titles,"Compare scores, track your progress, and see where you rank.",UIStyle.GREY,15)
+	var you = UIStyle.card(head,14,UIStyle.RAISED)
+	you.get_parent().size_flags_horizontal = 0
+	UIStyle.text(you,"You are #%s globally." % _comma(my_rank) if my_rank > 0 else "You are not ranked here.",Color.white,15,true)
+	UIStyle.text(you,"%s RP on this computer" % _comma(LocalRatings.total_rp("ranked")),UIStyle.GREY,14)
+
+	var controls = UIStyle.card(content,14)
+	var bar = HBoxContainer.new()
+	controls.add_child(bar)
+	for key in MODES:
+		var tab = _button(bar,MODES[key],"_set_mode",[key])
+		tab.toggle_mode = true
+		tab.pressed = key == mode
+	var region = LineEdit.new()
+	region.placeholder_text = "Global"
+	region.hint_tooltip = "Two-letter country code, then Enter. Empty shows everyone."
+	region.max_length = 2
+	region.text = country
+	region.rect_min_size.x = 100
+	region.connect("text_entered",self,"_set_country")
+	bar.add_child(region)
+	var gap = Control.new()
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	bar.add_child(gap)
+	var toggle = CheckButton.new()
+	toggle.text = "Include inactive"
+	toggle.pressed = inactive
+	toggle.connect("toggled",self,"_set_inactive")
+	bar.add_child(toggle)
+	var search = LineEdit.new()
+	search.placeholder_text = "Search players by name..."
+	search.clear_button_enabled = true
+	search.connect("text_changed",self,"_on_search_typed")
+	controls.add_child(search)
+
+	rows_box = UIStyle.card(content,10)
+	rows_box.add_constant_override("separation",6)
+	_load_board()
+
+func _load_board():
+	_empty_rows()
+	_label(rows_box,"Loading...",GREY)
+	var body = {page = page,spin = mode == "spin",vr = mode == "vr",include_inactive = inactive}
+	if country != "": body.flag = country
+	_post(api,"getLeaderboard",body)
+
+func _empty_rows():
+	images.clear()
+	for child in rows_box.get_children():
+		rows_box.remove_child(child)
+		child.queue_free()
+
+func _set_mode(value:String):
+	mode = value
+	page = 1
+	show_board()
+
+func _set_country(value:String):
+	country = value.strip_edges().to_upper()
+	page = 1
+	show_board()
+
+func _set_inactive(value:bool):
+	inactive = value
 	page = 1
 	show_board()
 
 func _turn(step:int):
 	page += step
-	show_board()
+	_load_board()
+
+func _on_search_typed(value:String):
+	search_text = value.strip_edges()
+	search_api.cancel_request()
+	api.cancel_request()
+	if search_text == "":
+		search_timer.stop()
+		_load_board()
+	else:
+		search_timer.start()
+
+func _run_search():
+	_empty_rows()
+	_label(rows_box,"Searching...",GREY)
+	_post(search_api,"searchUsers",{text = search_text})
+
+func _on_search(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
+	if rows_box == null or search_text == "": return
+	_empty_rows()
+	var data = _response(result,code,body)
+	if data == null or !(data.get("results") is Array):
+		_label(rows_box,"Couldn't search players (HTTP %s). Try again." % code,GREY)
+		return
+	if data.results.empty():
+		_label(rows_box,"No players match \"%s\"." % search_text,GREY)
+	for player in data.results:
+		var line = _row(rows_box,"show_profile",[int(player.id)])
+		_label(line,_text(player,"username","Player #%d" % int(player.id)),Color.white,true)
+		_label(line,"View profile",BLUE)
+
+# A full-width clickable row; returns the line to fill
+func _row(parent:Node,method:String,binds:Array) -> HBoxContainer:
+	var row = _button(parent,"",method,binds)
+	row.rect_min_size.y = 46
+	var line = HBoxContainer.new()
+	line.mouse_filter = MOUSE_FILTER_IGNORE
+	line.add_constant_override("separation",14)
+	row.add_child(line)
+	line.set_anchors_and_margins_preset(Control.PRESET_WIDE,Control.PRESET_MODE_MINSIZE,8)
+	return line
+
+func _image(parent:Node,size:Vector2,url:String) -> TextureRect:
+	var rect = TextureRect.new()
+	rect.expand = true
+	rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	rect.rect_clip_content = true
+	rect.rect_min_size = size
+	rect.mouse_filter = MOUSE_FILTER_IGNORE
+	parent.add_child(rect)
+	var blank = Image.new()
+	blank.create(4,4,false,Image.FORMAT_RGBA8)
+	blank.fill(UIStyle.LINE)
+	var texture = ImageTexture.new()
+	texture.create_from_image(blank)
+	rect.texture = texture
+	images.load_into(rect,url)
+	return rect
+
+func _column(line:Node,text:String,color:Color,width:int,align:int=Label.ALIGN_LEFT):
+	var label = _label(line,text,color)
+	label.rect_min_size.x = width
+	label.align = align
+	label.valign = Label.VALIGN_CENTER
+	label.size_flags_vertical = SIZE_FILL
+
+func _points(value:float) -> String:
+	var whole = floor(value)
+	var cents = int(round((value - whole) * 100))
+	if cents == 100:
+		whole += 1
+		cents = 0
+	return "%s.%02d" % [_comma(whole),cents]
 
 func _build_board(data:Dictionary):
 	loaded = true
-	content.get_child(content.get_child_count() - 1).queue_free()
+	if rows_box == null or search_text != "": return
+	_empty_rows()
+	var header = HBoxContainer.new()
+	header.add_constant_override("separation",14)
+	rows_box.add_child(header)
+	_column(header,"Position",GREY,72)
+	_column(header,"",GREY,32)
+	_column(header,"",GREY,48)
+	_label(header,"Player",GREY,true)
+	_column(header,"Rhythm points",GREY,140,Label.ALIGN_RIGHT)
+	_column(header,"Play count",GREY,110,Label.ALIGN_RIGHT)
+
 	var per_page = int(data.get("viewPerPage",50))
 	var rank = (page - 1) * per_page
 	var players = data.get("leaderboard",[])
-	var mine = LocalRatings.total_rp("ranked")
+	var show_me_row = mode == "lock" and country == "" and !inactive and my_rank > 0
 	var mine_row = my_rank - 1 - (page - 1) * per_page
 	var added = 0
 	for player in players:
-		if !spin and my_rank > 0 and added == mine_row:
+		if show_me_row and added == mine_row:
 			rank += 1
-			_my_row(rank,mine)
+			_my_row(rank)
 		added += 1
 		rank += 1
 		var name = _text(player,"username","Unknown")
 		if player.get("clans") is Dictionary: name = "[%s] %s" % [player.clans.acronym,name]
-		var row = _button(content,"","show_profile",[int(player.id)])
-		row.rect_min_size.y = 52
-		var line = HBoxContainer.new()
-		line.mouse_filter = MOUSE_FILTER_IGNORE
-		line.add_constant_override("separation",16)
-		row.add_child(line)
-		line.set_anchors_and_margins_preset(Control.PRESET_WIDE,Control.PRESET_MODE_MINSIZE,8)
-		_label(line,"#%d" % rank,GREY).rect_min_size.x = 56
-		_label(line,_text(player,"flag"),GREY).rect_min_size.x = 32
+		var line = _row(rows_box,"show_profile",[int(player.id)])
+		var medals = [Color("#facc15"),Color("#93c5fd"),Color("#fb923c")]
+		_column(line,"#%d" % rank,medals[rank - 1] if rank <= 3 else GREY,64)
+		_column(line,_text(player,"flag"),GREY,32)
+		_image(line,Vector2(48,28),_text(player,"avatar_url"))
 		_label(line,name,Color.white,true)
-		_label(line,"%s plays" % _comma(_num(player,"play_count")),GREY)
-		_label(line,"%s RP" % _comma(_num(player,"spin_skill_points" if spin else "skill_points")),BLUE).rect_min_size.x = 110
-	if !spin and my_rank > 0 and mine_row == players.size() and players.size() < per_page:
-		_my_row(rank + 1,mine)
+		var key = {"lock":"skill_points","spin":"spin_skill_points","vr":"vr_skill_points"}[mode]
+		_column(line,_points(_num(player,key)),Color.white,140,Label.ALIGN_RIGHT)
+		_column(line,_comma(_num(player,"play_count")),GREY,110,Label.ALIGN_RIGHT)
+	if show_me_row and mine_row == players.size() and players.size() < per_page:
+		_my_row(rank + 1)
+	if players.empty(): _label(rows_box,"No players here yet.",GREY)
 	var foot = HBoxContainer.new()
-	content.add_child(foot)
+	rows_box.add_child(foot)
 	_button(foot,"< Prev","_turn",[-1]).disabled = page <= 1
 	_button(foot,"Next >","_turn",[1]).disabled = players.size() < per_page
 	_label(foot,"Page %d" % page,GREY)
 
-func _my_row(rank:int,rp:float):
-	var row = _button(content,"#%d     You     %s RP" % [rank,_comma(rp)],"show_me")
-	row.rect_min_size.y = 52
-	row.add_stylebox_override("normal",_box(Color("#1e3a5f")))
+func _my_row(rank:int):
+	var line = _row(rows_box,"show_me",[])
+	line.get_parent().add_stylebox_override("normal",_box(Color("#172554")))
+	_column(line,"#%d" % rank,BLUE,64)
+	_label(line,_prefs().name,Color.white,true)
+	_column(line,_points(LocalRatings.total_rp("ranked")),Color.white,140,Label.ALIGN_RIGHT)
+	_column(line,_comma(_num(LocalRatings.load_data(),"play_count")),GREY,110,Label.ALIGN_RIGHT)
+
+# ---- profile header and settings ----
+
+func _prefs() -> Dictionary:
+	var prefs = DEFAULTS.duplicate()
+	var saved = LocalRatings.get_setting("profile",{})
+	for key in saved: prefs[key] = saved[key]
+	return prefs
+
+func _local_image(target:TextureRect,path:String):
+	var image = Image.new()
+	if File.new().file_exists(path) and image.load(path) == OK:
+		var texture = ImageTexture.new()
+		texture.create_from_image(image)
+		target.texture = texture
+
+# Banner, avatar, name and the stat boxes. Returns the boxes' value labels.
+func _header(name:String,flag:String,boxes:Array,avatar_url:String,banner_url:String,footer:String) -> Dictionary:
+	var box = UIStyle.card(content,14)
+	var back = ColorRect.new()
+	back.color = Color.black
+	back.mouse_filter = MOUSE_FILTER_IGNORE
+	back.rect_min_size.y = 150
+	box.add_child(back)
+	var banner = _image(back,Vector2.ZERO,banner_url)
+	banner.set_anchors_and_margins_preset(Control.PRESET_WIDE)
+	var line = HBoxContainer.new()
+	line.add_constant_override("separation",16)
+	box.add_child(line)
+	var avatar = _image(line,Vector2(112,112),avatar_url)
+	var names = VBoxContainer.new()
+	names.size_flags_horizontal = SIZE_EXPAND_FILL
+	line.add_child(names)
+	UIStyle.text(names,name,Color.white,32,true).clip_text = true
+	UIStyle.text(names,flag,GREY,17)
+	var out = {banner = banner,avatar = avatar}
+	for entry in boxes:
+		var tile = UIStyle.card(line,14,UIStyle.RAISED)
+		tile.get_parent().size_flags_horizontal = 0
+		tile.get_parent().size_flags_vertical = SIZE_SHRINK_CENTER
+		UIStyle.text(tile,entry[0],GREY,13,true).align = Label.ALIGN_CENTER
+		out[entry[0]] = UIStyle.text(tile,entry[1],Color("#facc15") if entry[1] == "#1" else Color.white,24,true)
+		out[entry[0]].align = Label.ALIGN_CENTER
+	if footer != "": _label(box,footer,GREY)
+	return out
+
+func _statistics(stats:Array) -> Array:
+	var box = UIStyle.card(content)
+	UIStyle.text(box,"Statistics",Color.white,20,true)
+	var line = HBoxContainer.new()
+	line.add_constant_override("separation",40)
+	box.add_child(line)
+	var values = []
+	for entry in stats:
+		var column = VBoxContainer.new()
+		line.add_child(column)
+		UIStyle.text(column,entry[0],GREY,13,true)
+		values.append(UIStyle.text(column,entry[1],Color.white,22,true))
+	return values
+
+func _about(text:String):
+	var about = UIStyle.card(content)
+	UIStyle.text(about,"About me",Color.white,20,true)
+	var bio = _label(about,text if text != "" else "No about me information",GREY)
+	bio.autowrap = true
+	bio.max_lines_visible = 8
+
+func _build_editor():
+	var prefs = _prefs()
+	editor = UIStyle.card(content)
+	UIStyle.text(editor,"Profile settings",Color.white,20,true)
+	for entry in [["name","Display name",24],["country","Country code (two letters)",2]]:
+		_label(editor,entry[1],GREY)
+		var line = LineEdit.new()
+		line.max_length = entry[2]
+		line.text = prefs[entry[0]]
+		editor.add_child(line)
+		fields[entry[0]] = line
+	_label(editor,"About me",GREY)
+	var about = TextEdit.new()
+	about.rect_min_size.y = 90
+	about.wrap_enabled = true
+	about.text = prefs.about
+	editor.add_child(about)
+	fields.about = about
+	_label(editor,"Open on",GREY)
+	var tab = OptionButton.new()
+	for key in KINDS: tab.add_item(KINDS[key])
+	tab.select(KINDS.keys().find(prefs.kind))
+	editor.add_child(tab)
+	fields.kind = tab
+	var pictures = HBoxContainer.new()
+	editor.add_child(pictures)
+	for entry in [["avatar","avatar"],["banner","banner"]]:
+		_button(pictures,"Choose %s" % entry[1],"_pick",[entry[0]])
+		_button(pictures,"Remove %s" % entry[1],"_remove_picture",[entry[0]])
+	var save = _button(editor,"Save changes","_save_profile")
+	save.size_flags_horizontal = 0
+	editor.get_parent().visible = false
+
+func _toggle_editor():
+	editor.get_parent().visible = !editor.get_parent().visible
+
+func _pick(what:String):
+	picking = what
+	file_dialog.popup_centered(Vector2(720,480))
+
+# Pictures apply at once; a copy is kept so moving the original doesn't break it
+func _picked(path:String):
+	var image = Image.new()
+	if image.load(path) != OK:
+		Globals.notify(Globals.NOTIFY_ERROR,"Couldn't read that image","Profile")
+		return
+	var limit = 256 if picking == "avatar" else 1280
+	var longest = max(image.get_width(),image.get_height())
+	if longest > limit:
+		image.resize(int(max(1,image.get_width() * limit / longest)),int(max(1,image.get_height() * limit / longest)))
+	var target = AVATAR_PATH if picking == "avatar" else BANNER_PATH
+	if image.save_png(target) != OK:
+		Globals.notify(Globals.NOTIFY_ERROR,"Couldn't save that image","Profile")
+		return
+	_save_profile()
+
+func _remove_picture(what:String):
+	Directory.new().remove(AVATAR_PATH if what == "avatar" else BANNER_PATH)
+	_save_profile()
+
+func _save_profile():
+	var name = fields.name.text.strip_edges()
+	kind = KINDS.keys()[fields.kind.selected]
+	LocalRatings.set_setting("profile",{
+		name = name if name != "" else DEFAULTS.name,
+		country = fields.country.text.strip_edges().to_upper(),
+		about = fields.about.text.strip_edges(),
+		kind = kind
+	})
+	show_me()
 
 # ---- your own profile, from scores saved on this computer ----
 
@@ -237,12 +553,6 @@ func show_me():
 		_button(tabs,KINDS[key],"_set_kind",[key]).disabled = key == kind
 	_button(content,"View all players >","show_board").size_flags_horizontal = 0
 
-	var head = _card(content)
-	_big(_label(head,"You - %s" % KINDS[kind]),34)
-	my_rank_label = _label(head,"Global  #...",BLUE)
-	_big(my_rank_label,22)
-	_big(_label(head,"%s Rhythm Points" % _comma(rp)),22)
-
 	var details = data.rdetails if kind == "ranked" else data.get("details",{})
 	var best = data.rbest if kind == "ranked" else data.best
 	var top:Array = []
@@ -264,11 +574,19 @@ func show_me():
 			accuracy += run.accuracy
 			counted += 1
 
-	var stats = _stat_row()
-	_stat(stats,"Play Count",_comma(_num(data,"play_count")))
-	_stat(stats,"Squares Hit",_comma(_num(data,"squares_hit")))
-	_stat(stats,"Avg. Accuracy","%.2f%%" % (accuracy / counted * 100) if counted > 0 else "--")
-	_stat(stats,"Avg. RP",str(int(round(sum / top.size()))) if !top.empty() else "--")
+	var prefs = _prefs()
+	var head = _header(prefs.name,prefs.country,[["Global","#..."],["Rhythm points",_comma(rp)]],"","",
+		"Saved on this computer" if kind == "ranked" else "Global is where your unranked RP would place on the leaderboard")
+	_local_image(head.avatar,AVATAR_PATH)
+	_local_image(head.banner,BANNER_PATH)
+	my_rank_label = head["Global"]
+	var edit = _button(content,"Edit profile","_toggle_editor")
+	edit.size_flags_horizontal = 0
+	_build_editor()
+	_statistics([["Play count",_comma(_num(data,"play_count"))],["Squares hit",_comma(_num(data,"squares_hit"))],
+		["Avg. accuracy","%.2f%%" % (accuracy / counted * 100) if counted > 0 else "--"],
+		["Avg. RP",str(int(round(sum / top.size()))) if !top.empty() else "--"]])
+	_about(prefs.about)
 
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
@@ -276,8 +594,7 @@ func show_me():
 	_local_list("Recent scores",_of_kind(data,data.get("recent",[])),false)
 	_most_played(data)
 	rank_api.cancel_request()
-	if kind == "ranked": _find_rank(rp)
-	else: my_rank_label.text = "Only on this computer"
+	_find_rank(rp)
 
 # Counted from the play log and from saved replays, whichever knows more.
 # The log covers plays without replays; replays cover plays from before the log.
@@ -393,9 +710,10 @@ func _score_row(box:Node,run:Dictionary,_i:int,weight:float=0):
 func _find_rank(rp:float):
 	rank_api.cancel_request()
 	searched_rp = rp
-	my_rank = 0
+	rank_kind = kind
+	if kind == "ranked": my_rank = 0
 	if rp <= 0:
-		my_rank_label.text = "Global  unranked"
+		my_rank_label.text = "--"
 		return
 	low_page = 1
 	high_page = 0 # unknown until the first response
@@ -405,7 +723,7 @@ func _find_rank(rp:float):
 func _on_rank(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	var data = _response(result,code,body)
 	if data == null:
-		_set_rank_text("Global  #? (couldn't reach the leaderboard)")
+		_set_rank_text("?")
 		return
 	var players = data.get("leaderboard",[])
 	var per_page = int(data.get("viewPerPage",50))
@@ -426,8 +744,9 @@ func _on_rank(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	var above = 0
 	for player in players:
 		if _num(player,"skill_points") > searched_rp: above += 1
-	my_rank = (search_page - 1) * per_page + above + 1
-	_set_rank_text("Global  #%s" % _comma(my_rank))
+	var found = (search_page - 1) * per_page + above + 1
+	if rank_kind == "ranked": my_rank = found
+	_set_rank_text("#%s" % _comma(found))
 
 func _set_rank_text(text:String):
 	if profile_id == -2 and is_instance_valid(my_rank_label):
@@ -452,58 +771,29 @@ func _on_data(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	elif data.get("user") is Dictionary:
 		_build_profile(data.user)
 
-func _stat(parent:Node,title:String,value:String) -> Label:
-	var tile = _card(parent)
-	_label(tile,title,GREY)
-	var label = _label(tile,value)
-	_big(label,28)
-	return label
-
-func _stat_row() -> HBoxContainer:
-	var row = HBoxContainer.new()
-	row.add_constant_override("separation",10)
-	content.add_child(row)
-	return row
-
 func _build_profile(user:Dictionary):
 	content.get_child(content.get_child_count() - 1).queue_free()
-	var head = HBoxContainer.new()
-	head.add_constant_override("separation",16)
-	_card(content).add_child(head)
-	avatar = TextureRect.new()
-	avatar.expand = true
-	avatar.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	avatar.rect_min_size = Vector2(96,96)
-	head.add_child(avatar)
-	var names = VBoxContainer.new()
-	names.size_flags_horizontal = SIZE_EXPAND_FILL
-	head.add_child(names)
-	_big(_label(names,_text(user,"username","Unknown")),34)
-	_label(names,_text(user,"flag"),GREY)
-	_label(names,"Global  #%s" % _comma(_num(user,"position")),BLUE)
-	_label(names,"Rhythm Points  %s" % _comma(_num(user,"skill_points")),BLUE)
-	var url = _text(user,"avatar_url",_text(user,"profile_image"))
-	if url.begins_with("http"): avatar_api.request(url.replace(" ","%20"))
-
-	var stats = _stat_row()
-	_stat(stats,"Play Count",_comma(_num(user,"play_count")))
-	_stat(stats,"Squares Hit",_comma(_num(user,"squares_hit")))
+	var footer = ""
 	var joined = _num(user,"created_at")
 	if joined > 0:
 		var date = OS.get_datetime_from_unix_time(int(joined / 1000))
-		_stat(stats,"Here since","%04d-%02d" % [date.year,date.month])
-	avg_labels = [_stat(stats,"Avg. Accuracy","..."),_stat(stats,"Avg. RP","...")]
-
-	var about = _card(content)
-	_label(about,"About me")
-	var bio = _label(about,_text(user,"about_me","No about me information"),GREY)
-	bio.autowrap = true
-	bio.max_lines_visible = 8
+		footer = "Here since %s %d" % [["January","February","March","April","May","June","July","August","September","October","November","December"][date.month - 1],date.year]
+	if user.get("is_online") == true: footer += "    Currently online"
+	var place = _place_text(user,"country_position")
+	_header(_text(user,"username","Unknown"),_text(user,"flag"),
+		[["Global",_place_text(user,"position")],["Country",place],["Rhythm points",_comma(_num(user,"skill_points"))]],
+		_text(user,"avatar_url"),_text(user,"profile_image"),footer)
+	avg_labels = _statistics([["Play count",_comma(_num(user,"play_count"))],["Squares hit",_comma(_num(user,"squares_hit"))],
+		["Avg. accuracy","..."],["Avg. RP","..."]]).slice(2,3)
+	_about(_text(user,"about_me"))
 
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
 	_label(scores_box,"Loading scores...",GREY)
 	_post(scores_api,"getUserScores",{id = profile_id,limit = 10})
+
+func _place_text(user:Dictionary,key:String) -> String:
+	return "#%s" % _comma(_num(user,key)) if _num(user,key) > 0 else "--"
 
 func _accuracy(score:Dictionary) -> float:
 	var notes = _num(score,"beatmapNotes")
@@ -647,16 +937,3 @@ func _on_scores(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray)
 	avg_labels[1].text = str(int(round(rp / top.size()))) if !top.empty() else "--"
 	_score_list("Top scores",top,true)
 	_score_list("Recent scores",recent,false)
-
-func _on_avatar(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or body.size() < 12: return
-	if avatar == null or !is_instance_valid(avatar): return
-	var image = Image.new()
-	var err = ERR_FILE_UNRECOGNIZED
-	if body[0] == 0x89 and body[1] == 0x50: err = image.load_png_from_buffer(body)
-	elif body[0] == 0xFF and body[1] == 0xD8: err = image.load_jpg_from_buffer(body)
-	elif body[0] == 0x52 and body[8] == 0x57: err = image.load_webp_from_buffer(body)
-	if err == OK:
-		var texture = ImageTexture.new()
-		texture.create_from_image(image)
-		avatar.texture = texture
