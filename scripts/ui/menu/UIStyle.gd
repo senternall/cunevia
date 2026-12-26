@@ -22,6 +22,16 @@ static func font(size:int,bold:bool=false) -> DynamicFont:
 	FONTS[key] = f
 	return f
 
+# Text with a black edge, readable on top of any picture
+static func outlined_font(size:int) -> DynamicFont:
+	var key = "outlined%d" % size
+	if FONTS.has(key): return FONTS[key]
+	var f = font(size,true).duplicate()
+	f.outline_size = 2
+	f.outline_color = Color.black
+	FONTS[key] = f
+	return f
+
 static func box(color:Color,border:Color=LINE,width:int=0,pad:int=12) -> StyleBoxFlat:
 	var b = StyleBoxFlat.new()
 	b.bg_color = color

@@ -658,15 +658,21 @@ func _map_row(box:Node,entry:Dictionary,i:int):
 	var song = Rhythia.registry_song.get_item(entry.id)
 	var row = ScoreRow.card(box,"#%d" % (i + 1),GREY,"",song.name if song else entry.id,
 		("Mapped by " + song.creator) if song else "Not installed",true)
+	# the cover fills the block on the left, with the number on top of it
+	var block = row.get_child(0)
+	block.rect_min_size = Vector2(110,72)
+	block.add_stylebox_override("panel",UIStyle.box(Color("#1c1c1f"),UIStyle.LINE,1,1))
+	var number:Label = block.get_child(0).get_child(0)
+	number.add_color_override("font_color",Color.white)
+	number.add_font_override("font",UIStyle.outlined_font(26))
 	if song and song.has_cover and song.filePath != null:
 		var cover = TextureRect.new()
 		cover.expand = true
 		cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		cover.rect_clip_content = true
-		cover.rect_min_size = Vector2(72,72)
-		cover.size_flags_horizontal = SIZE_SHRINK_CENTER
 		cover.mouse_filter = MOUSE_FILTER_IGNORE
-		row.get_child(0).get_child(0).add_child(cover)
+		block.add_child(cover)
+		block.move_child(cover,0) # drawn first, so it stays behind the number
 		_queue_cover(cover,song)
 	var plays = ScoreRow.chip(row,BLUE,86)
 	var count = ScoreRow._text(plays,"%d %s" % [entry.plays,"play" if entry.plays == 1 else "plays"],BLUE,15,true)

@@ -1,23 +1,29 @@
 extends Node
 # Runs on the loading screen: finds which library maps are Ranked or Approved on rhythia.com.
-# A map is only checked once. It is recorded in "status_scanned" after every
-# page has loaded, so an interrupted scan starts again at the next launch.
+# Maps are looked up by id, never by name: the online id when it is known, and
+# otherwise the song id stored in the map file. Each map is only asked about once;
+# the ones the server didn't answer are tried again at the next launch.
 
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
-const API_URL = "https://production.rhythia.com/api/getBeatmaps"
-const STATUSES = ["RANKED","APPROVED"]
-const LENGTH_SLACK_MS = 1500
-const MAX_PAGES = 1000 # guards against a server that never returns a short page
+const API = "https://production.rhythia.com/api/"
+const RANKED_STATUSES = ["RANKED","APPROVED"]
+const WORKERS = 6 # one request per map, so several run at once
+const MAX_FAILURES = 5 # in a row, before giving up until the next launch
+const SAVE_EVERY = 200 # so quitting during a long scan doesn't lose it all
 
 signal progress(text)
 signal finished
 
-var unscanned:Array = []
-var by_id:Dictionary = {} # online id -> map
-var by_title:Dictionary = {} # lowercase title -> maps
-var status:int = 0
-var page:int = 1
-var api:HTTPRequest
+var queue:Array = []
+var online_ids:Dictionary = {} # song id -> online id
+var jobs:Dictionary = {} # worker -> map it is asking about
+var total:int = 0
+var answered:int = 0
+var failures:int = 0
+var found:int = 0
+var removed:int = 0
+var stopped:bool = false
+var data:Dictionary
 
 func _done():
 	emit_signal("finished")
@@ -27,86 +33,101 @@ func _ready():
 	if !ProjectSettings.get_setting("application/networking/enabled"):
 		_done()
 		return
-	var done = LocalRatings.load_data().get("status_scanned",{})
+	data = LocalRatings.load_data()
+	data.erase("status_scanned") # left by the old scan, which matched by name
+	if !data.has("id_scanned"): data.id_scanned = {}
 	for song in Rhythia.registry_song.get_items():
-		if !song.is_online and !done.has(song.id): unscanned.append(song)
-	if unscanned.empty():
+		if !song.is_online and !data.id_scanned.has(song.id): queue.append(song)
+	if queue.empty():
 		_done()
 		return
-	api = HTTPRequest.new()
-	add_child(api)
-	api.use_threads = true
-	api.timeout = 30
-	api.connect("request_completed",self,"_on_page")
-	_fetch()
+	total = queue.size()
+	var online = data.get("online",{})
+	for key in online:
+		online_ids[online[key]] = int(key)
+	_show_progress()
+	for i in range(int(min(WORKERS,total))):
+		var worker = HTTPRequest.new()
+		add_child(worker)
+		worker.use_threads = true
+		worker.timeout = 30
+		worker.connect("request_completed",self,"_on_map",[worker])
+		jobs[worker] = null
+	for worker in jobs.keys():
+		_next(worker)
 
-func _fetch():
-	emit_signal("progress","Checking ranked maps\n%s, page %d" % [STATUSES[status].capitalize(),page])
-	var body = {session = "", page = page, status = STATUSES[status],
-		sort = "newest", sortDirection = "asc", showExplicit = true}
-	if api.request(API_URL,["Content-Type: application/json"],true,HTTPClient.METHOD_POST,to_json(body)) != OK:
-		_abort()
+func _show_progress():
+	emit_signal("progress","Checking ranked maps\n%d / %d" % [answered,total])
 
-func _abort():
-	print("Ranked status scan failed; it will run again next launch")
-	_done()
-
-func _on_page(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
-	var parsed = JSON.parse(body.get_string_from_utf8())
-	var data = parsed.result if parsed.error == OK else null
-	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or !(data is Dictionary) or !(data.get("beatmaps") is Array):
-		_abort()
-		return
-	for map in data.beatmaps:
-		by_id[int(map.id)] = map
-		var title = str(map.get("title","")).strip_edges().to_lower()
-		if !by_title.has(title): by_title[title] = []
-		by_title[title].append(map)
-	if !data.beatmaps.empty() and data.beatmaps.size() >= int(data.get("viewPerPage",50)):
-		page += 1
-		if page > MAX_PAGES: _abort()
-		else: _fetch()
-		return
-	status += 1
-	page = 1
-	if status < STATUSES.size(): _fetch()
-	else: _apply()
-
-# A known online id is exact. Other maps need the same title and nearly the same length.
-func _find(song,online_ids:Dictionary):
+func _online_id(song) -> int:
 	var online_id:int = online_ids.get(song.id,0)
 	if online_id == 0 and song.filePath != null:
 		var file = str(song.filePath).get_file().get_basename()
 		if file.begins_with("rhythia_"): online_id = int(file.trim_prefix("rhythia_"))
-	if online_id > 0: return by_id.get(online_id)
-	if song.last_ms <= 0: return null
-	for map in by_title.get(song.name.strip_edges().to_lower(),[]):
-		if map.get("length") != null and abs(float(map.length) - song.last_ms) <= LENGTH_SLACK_MS:
-			return map
-	return null
+	return online_id
 
-func _apply():
-	var data = LocalRatings.load_data()
-	var online_ids:Dictionary = {}
-	var online = data.get("online",{})
-	for key in online:
-		online_ids[online[key]] = int(key)
-	var done = data.get("status_scanned",{})
-	var found:int = 0
-	for song in unscanned:
-		done[song.id] = true
-		var map = _find(song,online_ids)
-		if map == null: continue
+func _next(worker:HTTPRequest):
+	if stopped: return
+	if queue.empty():
+		jobs.erase(worker)
+		if jobs.empty(): _finish()
+		return
+	var song = queue.pop_front()
+	jobs[worker] = song
+	var online_id = _online_id(song)
+	var url = API + "getBeatmapPageById"
+	var body = {session = "", mapId = song.id, limit = 1}
+	if online_id > 0:
+		url = API + "getBeatmapPage"
+		body = {session = "", id = online_id}
+	if worker.request(url,["Content-Type: application/json"],true,HTTPClient.METHOD_POST,to_json(body)) != OK:
+		_failed(worker)
+
+func _failed(worker:HTTPRequest):
+	failures += 1
+	if failures >= MAX_FAILURES:
+		print("Ranked status scan failed; it will continue next launch")
+		stopped = true
+		_finish()
+	else:
+		call_deferred("_next",worker)
+
+func _on_map(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,worker:HTTPRequest):
+	if stopped: return
+	var parsed = JSON.parse(body.get_string_from_utf8())
+	var response = parsed.result if parsed.error == OK else null
+	if result != HTTPRequest.RESULT_SUCCESS or code != 200 or !(response is Dictionary) or response.has("error"):
+		_failed(worker)
+		return
+	failures = 0
+	_apply(jobs[worker],response.get("beatmap"))
+	answered += 1
+	if answered % SAVE_EVERY == 0: LocalRatings.save_data(data)
+	_show_progress()
+	_next(worker)
+
+# An answer without a beatmap means the site has no map with this id
+func _apply(song,map):
+	var status = str(map.get("status","")) if map is Dictionary else ""
+	var known = data.maps.get(song.id)
+	if status in RANKED_STATUSES:
 		var stars = map.get("starRating")
-		if stars == null: stars = data.maps.get(song.id,{}).get("stars")
-		if stars == null:
-			done.erase(song.id) # no rating yet, so look again next launch
-			continue
-		if !data.maps.has(song.id) or !data.maps[song.id].ranked: found += 1
+		if stars == null and known != null: stars = known.stars
+		if stars == null: return # no rating yet, so look again next launch
+		if known == null or !known.ranked: found += 1
 		data.maps[song.id] = {stars = float(stars), ranked = true}
-	data.status_scanned = done
-	LocalRatings.save_data(data) # one write for the whole scan
-	if found > 0:
+	elif status != "LEGACY" and known != null and known.ranked:
+		# the map browser counts Legacy as ranked, so those are left alone
+		removed += 1
+		data.maps[song.id] = {stars = known.stars, ranked = false}
+	data.id_scanned[song.id] = true
+
+func _finish():
+	LocalRatings.save_data(data)
+	if found > 0 or removed > 0:
 		get_tree().call_group("map_list","refresh_songs")
-		Globals.notify(Globals.NOTIFY_INFO,"%d map(s) marked as ranked" % found,"Ranked status scan")
+		var lines:PoolStringArray = []
+		if found > 0: lines.append("%d map(s) marked as ranked" % found)
+		if removed > 0: lines.append("%d map(s) no longer marked as ranked" % removed)
+		Globals.notify(Globals.NOTIFY_INFO,lines.join("\n"),"Ranked status scan")
 	_done()
