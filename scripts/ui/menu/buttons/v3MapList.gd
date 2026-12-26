@@ -653,24 +653,46 @@ func read_ranked_ids():
 		if maps[id].ranked: ranked_ids[id] = true
 		star_values[id] = float(maps[id].stars)
 
+# Both rows are copies of the ones above them, so they look the same
 func add_ranked_toggle():
-	var toggle = CheckBox.new()
-	toggle.text = "Ranked"
 	var filters = get_parent().get_parent().get_parent().get_node("Filters")
-	toggle.theme = filters.get_node("NameSort").theme
-	filters.add_child(toggle)
+	var name_row = filters.get_node("NameSort")
+
+	var toggle:CheckBox = filters.get_node("Broken").duplicate(0)
+	toggle.name = "Ranked"
+	toggle.text = "ranked"
 	ranked_only = Rhythia.last_ranked_only
 	toggle.pressed = ranked_only
 	toggle.connect("toggled",self,"set_ranked_only")
+	filters.add_child_below_node(name_row,toggle)
 
-	var sorter = OptionButton.new()
-	for title in ["Sort: name","Stars: low","Stars: high"]:
-		sorter.add_item(title)
+	# cycles through off, lowest first and highest first
+	var sorter:CheckBox = name_row.duplicate(0)
+	sorter.name = "StarSort"
+	sorter.text = "stars"
+	sorter.toggle_mode = false
 	star_sort = Rhythia.last_star_sort
-	sorter.select(star_sort)
-	sorter.connect("item_selected",self,"set_star_sort")
-	filters.add_child(sorter)
+	show_star_sort(sorter)
+	sorter.connect("pressed",self,"next_star_sort",[sorter])
+	filters.add_child_below_node(toggle,sorter)
 	read_ranked_ids()
+
+# The arrow matches the "difficulty" and "name" rows; no arrow means off
+func show_star_sort(sorter:CheckBox):
+	var theirs = get_parent().get_parent().get_parent().get_node("Filters/NameSort")
+	var arrow:Texture = theirs.get_icon("unchecked")
+	if star_sort == 0:
+		var blank = Image.new()
+		blank.create(arrow.get_width(),arrow.get_height(),false,Image.FORMAT_RGBA8)
+		arrow = ImageTexture.new()
+		arrow.create_from_image(blank)
+	elif star_sort == 2:
+		arrow = theirs.get_icon("checked")
+	sorter.add_icon_override("unchecked",arrow)
+
+func next_star_sort(sorter:CheckBox):
+	set_star_sort((star_sort + 1) % 3)
+	show_star_sort(sorter)
 
 func set_ranked_only(on:bool):
 	ranked_only = on
