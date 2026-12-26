@@ -174,8 +174,9 @@ func _on_stars(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,i
 		var data = parsed.result
 		if data is Dictionary and data.get("beatmap") is Dictionary and data.beatmap.get("starRating") != null:
 			var stars = float(data.beatmap.starRating)
-			# Ranked status is unknown here, so no RP is awarded
-			remember_map(id,stars,false)
+			# Ranked status is unknown here, so keep what the status scan found
+			var entry = load_data().maps.get(id)
+			remember_map(id,stars,entry != null and entry.ranked)
 			# fill in the RP of a run that finished before the rating was known
 			var saved = load_data()
 			var run = saved.get("details",{}).get(id)

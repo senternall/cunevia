@@ -6,6 +6,8 @@ var page_margin:MarginContainer
 const Formats = preload("res://scripts/content/Formats.gd")
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 var rp_label:Label
+const STATUSES = [["","Any"],["RANKED","Ranked"],["APPROVED","Approved"],["LEGACY","Legacy"],["QUALIFIED","Qualified"],["UNRANKED","Unranked"]]
+var status_filter:OptionButton
 
 # Online map browser for rhythia.com
 const API_URL = "https://production.rhythia.com/api/getBeatmaps"
@@ -87,6 +89,8 @@ func _ready():
 	toggles.add_constant_override("separation",8)
 	filters.add_child(toggles)
 	ranked = _toggle(toggles,"Gives RP",true)
+	ranked.disconnect("pressed",self,"_new_search")
+	ranked.connect("pressed",self,"_on_ranked_toggled")
 	explicit = _toggle(toggles,"Show explicit",true)
 	var gap = Control.new()
 	gap.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -117,11 +121,11 @@ func _ready():
 	_button(bar,"Advanced filters","_toggle_advanced")
 
 	advanced = GridContainer.new()
-	advanced.columns = 5
+	advanced.columns = 6
 	advanced.visible = false
 	advanced.add_constant_override("hseparation",8)
 	filters.add_child(advanced)
-	for title in ["Minimum stars","Maximum stars","Max length (sec, 0 = any)","Author","Tag"]:
+	for title in ["Minimum stars","Maximum stars","Max length (sec, 0 = any)","Author","Tag","Ranked status"]:
 		var label = Label.new()
 		label.text = title
 		label.clip_text = true
@@ -132,6 +136,12 @@ func _ready():
 	max_length = _spin(0,36000)
 	author = _line(advanced,"Specific author")
 	tags = _line(advanced,"Specific tags")
+	status_filter = OptionButton.new()
+	for entry in STATUSES:
+		status_filter.add_item(entry[1])
+	status_filter.select(1) # matches "Gives RP" being on
+	status_filter.connect("item_selected",self,"_on_status_selected")
+	advanced.add_child(status_filter)
 
 	var sorts = HBoxContainer.new()
 	root.add_child(sorts)
@@ -189,6 +199,29 @@ func _pick_tier(index:int):
 		tiers[i].pressed = i == index
 	min_stars.value = TIERS[index][1]
 	max_stars.value = TIERS[index][2]
+	_new_search()
+
+# The "Gives RP" switch and the status selector stay in step
+func _on_ranked_toggled():
+	status_filter.select(1 if ranked.pressed else 0)
+	_new_search()
+
+func _on_status_selected(index:int):
+	ranked.pressed = STATUSES[index][0] == "RANKED"
+	_new_search()
+
+# Searches for one title with every other filter cleared
+func show_search(title:String):
+	search.text = title
+	author.text = ""
+	tags.text = ""
+	max_length.value = 0
+	min_stars.value = 0
+	max_stars.value = 20
+	for i in range(tiers.size()):
+		tiers[i].pressed = i == 0
+	ranked.pressed = false
+	status_filter.select(0)
 	_new_search()
 
 func _toggle_advanced():
@@ -290,7 +323,8 @@ func _fetch():
 	if min_stars.value > 0: body.minStars = int(min_stars.value)
 	if max_stars.value < 20: body.maxStars = int(max_stars.value)
 	if max_length.value > 0: body.maxLength = int(max_length.value) * 1000
-	if ranked.pressed: body.status = "RANKED"
+	var wanted = STATUSES[status_filter.selected][0]
+	if wanted != "": body.status = wanted
 	body.sort = sort_key
 	body.sortDirection = "asc" if ascending else "desc"
 	body.showExplicit = explicit.pressed
@@ -368,7 +402,8 @@ func _add_row(map:Dictionary):
 	_place(card,cover,0,0,1,0,1,1,-1,146)
 	if _text(map,"image").begins_with("http"):
 		cover.texture = blank
-		cards.append([cover,_text(map,"image")])
+		var url = _text(map,"image")
+		cards.append([cover,url,_cache_path(url)])
 
 	var shade = ColorRect.new()
 	shade.color = Color(0,0,0,0.35)
@@ -474,9 +509,9 @@ func _fill_workers():
 			textures.erase(url)
 		elif textures.has(url):
 			job[0].texture = textures[url]
-		elif file.file_exists(_cache_path(url)):
+		elif file.file_exists(job[2]):
 			var image = Image.new()
-			if from_disk < 2 and image.load(_cache_path(url)) == OK:
+			if from_disk < 2 and image.load(job[2]) == OK:
 				from_disk += 1
 				_show(job[0],url,image)
 		elif !busy.has(url):
@@ -504,7 +539,7 @@ func _on_cover(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,w
 			var longest = max(image.get_width(),image.get_height())
 			if longest > COVER_SIZE:
 				image.resize(int(max(1,image.get_width() * COVER_SIZE / longest)),int(max(1,image.get_height() * COVER_SIZE / longest)),Image.INTERPOLATE_BILINEAR)
-			image.save_png(_cache_path(job[1]))
+			image.save_png(job[2])
 			_show(job[0],job[1],image)
 	_start_cover(worker)
 
@@ -525,6 +560,7 @@ func _local_song(online_id:int) -> String:
 func _remember_online(online_id:int,song_id:String):
 	var data = LocalRatings.load_data()
 	var online = data.get("online",{})
+	if online.get(str(online_id),"") == song_id: return
 	online[str(online_id)] = song_id
 	data.online = online
 	LocalRatings.save_data(data)

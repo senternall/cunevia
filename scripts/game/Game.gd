@@ -394,7 +394,11 @@ func award_local_rp():
 	if passed and !paused and known != null:
 		rp = LocalRatings.rp_for(float(known.stars) * mult,accuracy)
 
+	var mods:Array = []
+	for mod in ["mod_mirror_x","mod_mirror_y","mod_hardrock","mod_nofail"]:
+		if Rhythia.get(mod): mods.append(mod)
 	var best = LocalRatings.record_run(song.id,{
+		speed = Globals.speed_multi[Rhythia.mod_speed_level], mods = mods,
 		title = song.name, legal = LocalRatings.is_ranked_speed(Globals.speed_multi[Rhythia.mod_speed_level]), paused = paused, mult = mult, passed = passed, accuracy = accuracy, rp = rp,
 		misses = Rhythia.song_end_misses, date = OS.get_unix_time()
 	},Rhythia.song_end_hits)

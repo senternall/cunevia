@@ -2,6 +2,13 @@ extends Panel
 
 const Formats = preload("res://scripts/content/Formats.gd")
 const UIStyle = preload("res://scripts/ui/menu/UIStyle.gd")
+const ScoreRow = preload("res://scripts/ui/menu/ScoreRow.gd")
+const MapDataCache = preload("res://scripts/content/MapDataCache.gd")
+var cover_queue:Array = []
+var covers_loading:bool = false
+var pinned_box:VBoxContainer
+var score_menu:PopupMenu
+var menu_actions:Array = []
 var page_margin:MarginContainer
 
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
@@ -566,6 +573,8 @@ func show_me():
 		if run.empty(): # saved before run details were recorded
 			var song = Rhythia.registry_song.get_item(id)
 			run = {title = song.name if song else id, rp = best[id]}
+		run = run.duplicate() # a save may still be reading the old one
+		run.id = id
 		top.append(run)
 	top.sort_custom(self,"_by_rp")
 
@@ -594,6 +603,9 @@ func show_me():
 
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
+	pinned_box = VBoxContainer.new()
+	scores_box.add_child(pinned_box)
+	_build_pinned()
 	_local_list("Top scores",top,true)
 	_local_list("Recent scores",_of_kind(data,data.get("recent",[])),false)
 	_most_played(data)
@@ -618,7 +630,8 @@ func _play_counts(data:Dictionary) -> Array:
 	for id in logged:
 		replays[id] = max(int(logged[id]),replays.get(id,0))
 	var out:Array = []
-	for id in replays: out.append({id = id, plays = int(replays[id])})
+	for id in replays:
+		if !id.ends_with("_smm"): out.append({id = id, plays = int(replays[id])})
 	out.sort_custom(self,"_by_plays")
 	return out
 
@@ -626,26 +639,174 @@ func _by_plays(a,b):
 	if a.plays != b.plays: return a.plays > b.plays
 	return a.id < b.id
 
+# A bordered card with a heading and a divider under it
+func _section(title:String,parent:Node=null) -> VBoxContainer:
+	var box = _card(parent if parent else scores_box)
+	_big(_label(box,title),18)
+	var line = HSeparator.new()
+	line.mouse_filter = MOUSE_FILTER_PASS
+	box.add_child(line)
+	return box
+
 func _most_played(data:Dictionary):
-	var box = _card(scores_box)
-	_big(_label(box,"Most played maps"),22)
+	var box = _section("Most played maps")
 	var ranked = _play_counts(data)
 	if ranked.empty(): _label(box,"No plays yet.",GREY)
 	_paged(box,ranked,"_map_row")
 
 func _map_row(box:Node,entry:Dictionary,i:int):
 	var song = Rhythia.registry_song.get_item(entry.id)
-	var row = _button(box,"","_open_map",[entry.id])
-	row.rect_min_size.y = 36
-	row.disabled = song == null
-	var line = HBoxContainer.new()
-	line.mouse_filter = MOUSE_FILTER_IGNORE
-	line.add_constant_override("separation",16)
-	row.add_child(line)
-	line.set_anchors_and_margins_preset(Control.PRESET_WIDE,Control.PRESET_MODE_MINSIZE,8)
-	_label(line,"#%d" % (i + 1),GREY).rect_min_size.x = 40
-	_label(line,song.name if song else "%s (not installed)" % entry.id,Color.white,true)
-	_label(line,"%d %s" % [entry.plays,"play" if entry.plays == 1 else "plays"],BLUE)
+	var row = ScoreRow.card(box,"#%d" % (i + 1),GREY,"",song.name if song else entry.id,
+		("Mapped by " + song.creator) if song else "Not installed",true)
+	if song and song.has_cover and song.filePath != null:
+		var cover = TextureRect.new()
+		cover.expand = true
+		cover.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cover.rect_clip_content = true
+		cover.rect_min_size = Vector2(72,72)
+		cover.size_flags_horizontal = SIZE_SHRINK_CENTER
+		cover.mouse_filter = MOUSE_FILTER_IGNORE
+		row.get_child(0).get_child(0).add_child(cover)
+		_queue_cover(cover,song)
+	var plays = ScoreRow.chip(row,BLUE,86)
+	var count = ScoreRow._text(plays,"%d %s" % [entry.plays,"play" if entry.plays == 1 else "plays"],BLUE,15,true)
+	count.clip_text = false
+	if song: _add_menu(row,[["Open map","_open_map",[entry.id]]])
+
+func _queue_cover(target:TextureRect,song:Song):
+	cover_queue.append([target,song])
+	if !covers_loading: _load_covers()
+
+# One cover per frame, so opening the page doesn't stall
+func _load_covers():
+	covers_loading = true
+	while !cover_queue.empty():
+		yield(get_tree(),"idle_frame")
+		var job = cover_queue.pop_front()
+		if !is_instance_valid(job[0]): continue
+		var texture = MapDataCache.thumb(job[1])
+		if texture == null:
+			texture = MapDataCache.make_thumb(job[1],job[1] == Rhythia.selected_song)
+			if texture: MapDataCache.remember(job[1],texture)
+		job[0].texture = texture
+	covers_loading = false
+
+func _add_menu(row:Node,actions:Array):
+	var button = ScoreRow.menu_button(row)
+	button.connect("pressed",self,"_show_menu",[button,actions])
+
+func _show_menu(button:Button,actions:Array):
+	if score_menu == null:
+		score_menu = PopupMenu.new()
+		add_child(score_menu)
+		score_menu.connect("id_pressed",self,"_on_menu")
+	menu_actions = actions
+	score_menu.clear()
+	for i in range(actions.size()):
+		score_menu.add_item(actions[i][0],i)
+	score_menu.rect_size = Vector2()
+	score_menu.popup(Rect2(button.rect_global_position + Vector2(-90,button.rect_size.y),Vector2(130,1)))
+
+func _build_pinned():
+	for child in pinned_box.get_children():
+		pinned_box.remove_child(child)
+		child.queue_free()
+	var box = _section("Pinned scores",pinned_box)
+	var pins = LocalRatings.load_data().get("pinned",[])
+	if pins.empty(): _label(box,"Pin a score from its arrow menu to keep it here.",GREY)
+	else: _paged(box,pins,"_score_row")
+
+# A run is told apart by its map and the time it was played
+func _pin_index(pins:Array,run:Dictionary) -> int:
+	for i in range(pins.size()):
+		if str(pins[i].get("id","")) == str(run.get("id","")) and int(pins[i].get("date",0)) == int(run.get("date",0)):
+			return i
+	return -1
+
+func _toggle_pin(run:Dictionary):
+	var data = LocalRatings.load_data()
+	var pins = data.get("pinned",[]).duplicate() # a save may still be reading the old one
+	var at = _pin_index(pins,run)
+	if at < 0: pins.push_front(run.duplicate())
+	else: pins.remove(at)
+	data.pinned = pins
+	LocalRatings.save_data(data)
+	_build_pinned()
+
+# Menus are worked out when opened, so listing scores stays cheap
+func _show_run_menu(button:Button,run:Dictionary):
+	var song = _installed(str(run.get("id","")),str(run.get("title","")))
+	var path = _replay_of(str(run.get("id","")),int(run.get("date",0)))
+	var actions:Array = []
+	if path != "" and song: actions.append(["Watch replay","_watch_local",[path,song]])
+	actions.append(["Open map","_open_map",[song.id]] if song else ["Find map","_find_map",[str(run.get("title",""))]])
+	var pinned = _pin_index(LocalRatings.load_data().get("pinned",[]),run) >= 0
+	actions.append(["Unpin score" if pinned else "Pin score","_toggle_pin",[run]])
+	_show_menu(button,actions)
+	if path == "" or song == null:
+		score_menu.add_item("No replay saved" if path == "" else "Map needed for replay",99)
+		score_menu.set_item_disabled(score_menu.get_item_count() - 1,true)
+
+func _show_online_menu(button:Button,score:Dictionary):
+	var title = _text(score,"beatmapTitle")
+	var song = _installed("",title,int(_num(score,"beatmapNotes")))
+	var actions:Array = []
+	var url = _text(score,"replay_url")
+	if url.begins_with("https://"): actions.append(["Watch replay","_watch",[int(_num(score,"id")),url]])
+	actions.append(["Open map","_open_map",[song.id]] if song else ["Download map","_find_map",[title]])
+	_show_menu(button,actions)
+
+# The library map with this id, or else this title (and note count, if known)
+func _installed(id:String,title:String,notes:int=0) -> Song:
+	if id != "" and Rhythia.registry_song.idx_id.has(id): return Rhythia.registry_song.get_item(id)
+	var wanted = title.strip_edges().to_lower()
+	for song in Rhythia.registry_song.get_items():
+		if song.name.strip_edges().to_lower() == wanted and (notes <= 0 or song.note_count == notes): return song
+	return null
+
+# The replay of a run: the latest one of this map that started before the run ended.
+# Replay file names carry the local start time; run.date is UTC.
+func _replay_of(id:String,date:int) -> String:
+	var folder = Globals.p("user://replays")
+	var dir = Directory.new()
+	if id == "" or date <= 0 or dir.open(folder) != OK: return ""
+	var found = ""
+	var latest = date - 3600
+	dir.list_dir_begin(true)
+	var name = dir.get_next()
+	while name != "":
+		var base = name.get_basename()
+		var parts = base.get_extension().replace("_","-").split("-")
+		if name.get_extension() in ["sspr","sspre"] and base.get_basename() == id and parts.size() == 6:
+			var start = OS.get_unix_time_from_datetime({year = int(parts[0]), month = int(parts[1]), day = int(parts[2]),
+				hour = int(parts[3]), minute = int(parts[4]), second = int(parts[5])}) - OS.get_time_zone_info().bias * 60
+			if start >= latest and start <= date + 5:
+				latest = start
+				found = folder.plus_file(name)
+		name = dir.get_next()
+	dir.list_dir_end()
+	return found
+
+func _watch_local(path:String,song:Song):
+	if watching: return
+	watching = true
+	Rhythia.select_song(song)
+	Rhythia.replay = Replay.new()
+	Rhythia.replaying = true
+	Rhythia.replay_path = path
+	get_tree().root.get_node("Menu").black_fade_target = true
+	yield(get_tree().create_timer(0.35),"timeout")
+	get_tree().change_scene("res://scenes/loaders/songload.tscn")
+
+# Shows the map browser searching for this title, where it can be downloaded
+func _find_map(title:String):
+	var sidebar = get_viewport().get_node("Menu/Sidebar")
+	var browser = get_viewport().get_node("Menu/Main/MapBrowser")
+	sidebar.press(sidebar.pages.find(browser),false)
+	browser.show_search(title)
+
+func _on_menu(id:int):
+	callv(menu_actions[id][1],menu_actions[id][2])
 
 # Shows PAGE entries, then a button that appends the next ones in place,
 # so the page doesn't jump back to the top
@@ -654,7 +815,7 @@ func _paged(box:Node,entries:Array,row_method:String):
 	rows.add_constant_override("separation",6)
 	box.add_child(rows)
 	var more = Button.new()
-	more.text = "Load more"
+	more.text = "Show more"
 	more.mouse_filter = MOUSE_FILTER_PASS
 	more.size_flags_horizontal = SIZE_SHRINK_CENTER
 	box.add_child(more)
@@ -685,30 +846,32 @@ func _of_kind(data:Dictionary,runs:Array) -> Array:
 func _by_rp(a,b): return a.rp > b.rp
 
 func _local_list(title:String,runs:Array,weighted:bool):
-	var box = _card(scores_box)
-	_big(_label(box,title),22)
+	var box = _section(title)
 	if runs.empty(): _label(box,"No scores yet.",GREY)
 	_paged(box,runs,"_weighted_row" if weighted else "_score_row")
 
 func _weighted_row(box:Node,run:Dictionary,i:int):
 	_score_row(box,run,i,pow(0.97,i))
 
+# Runs saved before speed was recorded: it can be told from mult unless other mods changed it
+func _speed_of(run:Dictionary) -> float:
+	if run.has("speed"): return float(run.speed)
+	var mult = float(run.get("mult",1))
+	for speed in Globals.speed_multi:
+		if abs(mult - speed) < 0.001: return mult
+	return 1.0
+
 func _score_row(box:Node,run:Dictionary,_i:int,weight:float=0):
-	var line = HBoxContainer.new()
-	line.add_constant_override("separation",16)
-	box.add_child(line)
 	var accuracy = float(run.get("accuracy",-1))
-	var passed = run.get("passed",true)
-	_label(line,_grade(accuracy) if passed else "F",BLUE).rect_min_size.x = 28
-	_label(line,"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",GREY).rect_min_size.x = 64
-	_label(line,str(run.title),Color.white,true)
-	if run.has("date"):
-		var date = OS.get_datetime_from_unix_time(int(run.date))
-		_label(line,"%04d-%02d-%02d" % [date.year,date.month,date.day],GREY)
-	if run.has("misses"): _label(line,"%d misses" % int(run.misses),GREY)
-	var text = "%d RP" % int(run.rp)
-	if weight > 0: text = "%d RP (%d)" % [round(run.rp * weight),int(run.rp)]
-	_label(line,text,BLUE).rect_min_size.x = 120
+	var grade = _grade(accuracy) if run.get("passed",true) else "F"
+	var row = ScoreRow.card(box,grade,ScoreRow.GRADE_COLORS.get(grade,GREY),
+		"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",str(run.title),
+		ScoreRow.ago(int(run.date)) if run.has("date") else "")
+	ScoreRow.mods(row,_speed_of(run),run.get("mods",[]))
+	if run.has("misses"): ScoreRow.misses(row,int(run.misses))
+	ScoreRow.rp(row,run.rp,run.rp * weight if weight > 0 else -1.0)
+	var button = ScoreRow.menu_button(row)
+	button.connect("pressed",self,"_show_run_menu",[button,run])
 
 # The server can't look up a rank by RP, so binary search the leaderboard pages
 func _find_rank(rp:float):
@@ -809,31 +972,31 @@ func _grade(accuracy:float) -> String:
 		if accuracy >= step[0]: return step[1]
 	return "F"
 
+# "2026-12-26T10:00:00..." to "3 days ago"
+func _when(stamp:String) -> String:
+	if stamp.length() < 19: return stamp.left(10)
+	return ScoreRow.ago(OS.get_unix_time_from_datetime({
+		year = int(stamp.substr(0,4)), month = int(stamp.substr(5,2)), day = int(stamp.substr(8,2)),
+		hour = int(stamp.substr(11,2)), minute = int(stamp.substr(14,2)), second = int(stamp.substr(17,2))}))
+
 func _score_list(title:String,scores:Array,weighted:bool):
-	var box = _card(scores_box)
-	_big(_label(box,title),22)
+	var box = _section(title)
 	if scores.empty(): _label(box,"No scores",GREY)
 	var weight = 1.0
 	for score in scores:
-		var line = HBoxContainer.new()
-		line.add_constant_override("separation",16)
-		box.add_child(line)
 		var accuracy = _accuracy(score)
-		_label(line,_grade(accuracy),BLUE).rect_min_size.x = 28
-		_label(line,"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",GREY).rect_min_size.x = 64
-		_label(line,_text(score,"beatmapTitle","Unknown map"),Color.white,true)
-		_label(line,_text(score,"created_at").left(10),GREY)
-		_label(line,"%d misses" % int(_num(score,"misses")),GREY)
+		var grade = _grade(accuracy)
+		var row = ScoreRow.card(box,grade,ScoreRow.GRADE_COLORS.get(grade,GREY),
+			"%.2f%%" % (accuracy * 100) if accuracy >= 0 else "--",
+			_text(score,"beatmapTitle","Unknown map"),_when(_text(score,"created_at")))
+		var mods = score.get("mods")
+		ScoreRow.mods(row,_num(score,"speed") if _num(score,"speed") > 0 else 1.0,mods if mods is Array else [])
+		ScoreRow.misses(row,int(_num(score,"misses")))
 		var rp = _num(score,"awarded_sp")
-		var text = "%d RP" % round(rp)
-		if weighted:
-			text = "%d RP (%d)" % [round(rp * weight),round(rp)]
-			weight *= 0.97
-		_label(line,text,BLUE).rect_min_size.x = 120
-		var url = _text(score,"replay_url")
-		var watch = _button(line,"Watch","_watch",[int(_num(score,"id")),url])
-		watch.disabled = !url.begins_with("https://")
-		watch.hint_tooltip = "No replay was uploaded for this score" if watch.disabled else "Watch this replay"
+		ScoreRow.rp(row,rp,rp * weight if weighted else -1.0)
+		if weighted: weight *= 0.97
+		var button = ScoreRow.menu_button(row)
+		button.connect("pressed",self,"_show_online_menu",[button,score])
 
 func _fail(message:String):
 	watching = false

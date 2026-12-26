@@ -390,6 +390,7 @@ func _process(delta:float):
 
 func _ready():
 	Game.connect("miss",self,"on_miss")
+	call_deferred("update_live_rp") # show RP before the first note, once Game has reset
 	
 	$Stats/Label.visible = Rhythia.show_stats
 	

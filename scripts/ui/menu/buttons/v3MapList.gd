@@ -72,8 +72,8 @@ func search_matches(s:Song):
 		(!s.is_online or show_online_maps) and
 		(!ranked_only or ranked_ids.has(s.id)) and
 		(!s.is_broken or show_broken_maps) and
-		(search_text == "" or s.name.to_lower().find(search_text.to_lower()) != -1) and
-		(author_search_text == "" or s.creator.to_lower().find(author_search_text.to_lower()) != -1)
+		(search_text == "" or s.name.findn(search_text) != -1) and
+		(author_search_text == "" or s.creator.findn(author_search_text) != -1)
 	)
 
 var has_been_pressed = false
@@ -240,7 +240,14 @@ func build_list():
 		append_filtering_favorites(disp,logic)
 		append_filtering_favorites(disp,amogus)
 		append_filtering_favorites(disp,unknown)
-	if star_sort != 0: disp.sort_custom(self,"_by_stars")
+	# sorting by stars orders favorites and the rest separately, so favorites stay on top
+	if star_sort != 0:
+		var rest:Array = []
+		for i in range(favorite.size(),disp.size()):
+			rest.append(disp[i])
+		favorite.sort_custom(self,"_by_stars")
+		rest.sort_custom(self,"_by_stars")
+		disp = favorite + rest
 
 func reload_to_current_page(_a=null):
 	scrolling_to = false

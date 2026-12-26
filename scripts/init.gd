@@ -4,6 +4,9 @@ var thread:Thread = Thread.new()
 var target:String = Rhythia.menu_target
 var leaving:bool = false
 var load_wait:int = 0
+const StatusScan = preload("res://scripts/StatusScan.gd")
+const ReplayImport = preload("res://scripts/ui/menu/ReplayImport.gd")
+var startup:bool = Rhythia.is_init # false when this scene is only passing through
 
 func stage(text:String,done:bool=false):
 	$Label2.text = text
@@ -13,8 +16,33 @@ func stage(text:String,done:bool=false):
 		if Rhythia.enable_oldmenu:
 			Rhythia.menu_target = "res://scenes/menu/oldmenu2.tscn"
 			target = Rhythia.menu_target # re-initializing so it updates everywhere else -fog
-		load_wait = 3 # let "Loading menu" appear first
+		# deferred, as this can be called from the loading thread
+		if startup: call_deferred("_check_ranked")
+		else: load_wait = 3 # let "Loading menu" appear first
 #		leaving = true
+
+# The menu only loads once these have finished
+func _check_ranked():
+	var scan = StatusScan.new()
+	scan.connect("progress",self,"_show_progress")
+	scan.connect("finished",self,"_import_replays",[],CONNECT_DEFERRED)
+	add_child(scan)
+
+func _show_progress(text:String):
+	$Label2.text = text
+
+# After the ranked check, so replays of newly rated maps are counted too
+func _import_replays():
+	var importer = ReplayImport.new()
+	importer.connect("finished",self,"_startup_done",[importer],CONNECT_DEFERRED)
+	add_child(importer)
+	$Label2.text = "Importing replays"
+	if !importer.scan(): _startup_done(false,importer)
+
+func _startup_done(_changed:bool,importer:Node):
+	importer.queue_free()
+	$Label2.text = "Loading menu"
+	load_wait = 3
 
 var black_fade_target:bool = false
 var black_fade:float = 0

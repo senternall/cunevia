@@ -26,13 +26,14 @@ func _notification(what):
 	if what == NOTIFICATION_EXIT_TREE: _save()
 	if what == NOTIFICATION_PREDELETE: helper.free()
 
-func scan():
-	if running: return
+# Returns true if there is work, in which case "finished" follows
+func scan() -> bool:
+	if running: return false
 	var data = LocalRatings.load_data()
 	var scanned = data.get("scanned",{})
 	var folder = Globals.p("user://replays")
 	var dir = Directory.new()
-	if dir.open(folder) != OK: return
+	if dir.open(folder) != OK: return false
 	queue = []
 	var library:Dictionary = {} # built once; a registry miss searches every map
 	dir.list_dir_begin(true)
@@ -48,10 +49,11 @@ func scan():
 				queue.append({file = name, path = folder.plus_file(name), id = id, note_count = song.note_count, title = song.name})
 		name = dir.get_next()
 	dir.list_dir_end()
-	if queue.empty(): return
+	if queue.empty(): return false
 	changed = false
 	running = true
 	_read_next()
+	return true
 
 func _read_next():
 	if queue.empty():
@@ -100,7 +102,12 @@ func _count(data:Dictionary,entry:Dictionary) -> bool:
 	for part in info.state.split(";",false):
 		if part.begins_with("s:c"): speed = float(part.substr(3))
 		elif speeds.has(part): speed = Globals.speed_multi[speeds[part]]
+	var mods:Array = []
+	var parts = info.state.split(";",false)
+	for mod in ["mirror_x","mirror_y","hardrock","nofail"]:
+		if ("m_" + mod) in parts: mods.append("mod_" + mod)
 	var run = {
+		speed = speed, mods = mods,
 		id = entry.id, title = entry.title, legal = LocalRatings.is_ranked_speed(speed),
 		paused = false, passed = true, accuracy = accuracy, rp = rp, misses = info.judged - info.hits,
 		date = helper._time(entry.file.get_basename(),entry.path) - OS.get_time_zone_info().bias * 60
