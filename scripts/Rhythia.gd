@@ -153,6 +153,12 @@ var last_search_incl_online:bool = true
 var last_search_flip_sort:bool = false
 var last_search_flip_name_sort:bool = false
 var last_page_num:int = 0
+# Kept only while the game runs, so each launch starts on all maps sorted by name
+var last_ranked_only:bool = false
+var last_star_sort:int = 0
+var show_failed_runs:bool = true
+var show_practice_runs:bool = true
+var score_sort:int = 0
 var last_difficulty_filter:Array = [
 	Globals.DIFF_UNKNOWN,
 	Globals.DIFF_EASY,

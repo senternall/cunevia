@@ -183,15 +183,7 @@ func _process(delta):
 		ct = fmod(ct+delta,3)
 		global_transform.origin = Vector3(ct-1.5,sin(ct*4),global_transform.origin.z)
 
-	if Rhythia.replaying:
-		var p
-		if Rhythia.replay.uses_song_time(): p = Rhythia.replay.get_cursor_position(get_parent().ms)
-		else: p = Rhythia.replay.get_cursor_position(get_parent().rms)
-		if Rhythia.replay.sv < 3:
-			transform.origin.x = p.x
-			transform.origin.y = p.y
-		else:
-			move_cursor_abs(Vector2(p.x,p.y))
+	if Rhythia.replaying: follow_replay()
 
 	if Rhythia.show_cursor and Rhythia.cursor_trail and Rhythia.smart_trail and trail_started:
 		var start_p = global_transform.origin
@@ -232,6 +224,22 @@ func _process(delta):
 			]
 		prev_pos = global_transform.origin
 		prev_rot = $Mesh.rotation_degrees.x
+
+func follow_replay():
+	var p
+	if Rhythia.replay.uses_song_time(): p = Rhythia.replay.get_cursor_position(get_parent().ms)
+	else: p = Rhythia.replay.get_cursor_position(get_parent().rms)
+	if Rhythia.replay.sv < 3:
+		transform.origin.x = p.x
+		transform.origin.y = p.y
+	else:
+		move_cursor_abs(Vector2(p.x,p.y))
+
+# After a seek: move there without drawing a trail across the jump
+func snap_to_replay():
+	follow_replay()
+	prev_pos = global_transform.origin
+	prev_rot = $Mesh.rotation_degrees.x
 
 func _ready():
 	if !Rhythia.show_cursor: visible = false

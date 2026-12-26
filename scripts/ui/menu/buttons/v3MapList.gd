@@ -286,7 +286,7 @@ func update_search_flip_name(flip:bool):
 
 func set_star_sort(index:int):
 	star_sort = index
-	LocalRatings.set_setting("star_sort",index)
+	Rhythia.last_star_sort = index
 	read_ranked_ids()
 	if ready:
 		cur_map = 0
@@ -309,6 +309,7 @@ func open_song(id:String):
 	reload_to_current_page()
 	if disp.find(song) == -1: # hidden by a filter
 		ranked_only = false
+		Rhythia.last_ranked_only = false
 		reset_filters()
 		reload_to_current_page()
 	if disp.find(song) == -1: return
@@ -651,14 +652,14 @@ func add_ranked_toggle():
 	var filters = get_parent().get_parent().get_parent().get_node("Filters")
 	toggle.theme = filters.get_node("NameSort").theme
 	filters.add_child(toggle)
-	ranked_only = LocalRatings.get_setting("ranked_filter",false)
+	ranked_only = Rhythia.last_ranked_only
 	toggle.pressed = ranked_only
 	toggle.connect("toggled",self,"set_ranked_only")
 
 	var sorter = OptionButton.new()
 	for title in ["Sort: name","Stars: low","Stars: high"]:
 		sorter.add_item(title)
-	star_sort = int(LocalRatings.get_setting("star_sort",0))
+	star_sort = Rhythia.last_star_sort
 	sorter.select(star_sort)
 	sorter.connect("item_selected",self,"set_star_sort")
 	filters.add_child(sorter)
@@ -666,7 +667,7 @@ func add_ranked_toggle():
 
 func set_ranked_only(on:bool):
 	ranked_only = on
-	LocalRatings.set_setting("ranked_filter",on)
+	Rhythia.last_ranked_only = on
 	read_ranked_ids()
 	if ready:
 		cur_map = 0

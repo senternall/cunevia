@@ -4,6 +4,7 @@ extends VBoxContainer
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
 const BATCH = 10 # files read per thread job
+const SORTS = ["Best","Newest","Oldest","Accuracy","Fewest misses"]
 const ROW_HEIGHT = 50
 const GAP = Vector2(6,4)
 const CACHE = {} # path and modified time -> info, kept while the game runs
@@ -25,6 +26,8 @@ var reader:Node
 # Only the rows on screen exist as nodes; they are reused while scrolling,
 # so a map with thousands of scores costs the same as one with ten
 var entries:Array = [] # every score, in display order
+var shown:Array = [] # the ones the two toggles let through
+var empty_label:Label
 var by_path:Dictionary = {}
 var pool:Array = []
 var drawn:Array = [] # what the rows on screen were last drawn for
@@ -44,6 +47,21 @@ func _ready():
 	title = _label(header,18,Color.white)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	count = _label(header,13,MUTED)
+	var filters = HBoxContainer.new()
+	add_child(filters)
+	_toggle(filters,"Show failed",Rhythia.show_failed_runs,"_set_show_failed")
+	_toggle(filters,"Show practice",Rhythia.show_practice_runs,"_set_show_practice")
+	var gap = Control.new()
+	gap.mouse_filter = MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = SIZE_EXPAND_FILL
+	filters.add_child(gap)
+	var sorter = OptionButton.new()
+	for option in SORTS: sorter.add_item("Sort: " + option.to_lower())
+	sorter.add_font_override("font",_font(13))
+	sorter.focus_mode = FOCUS_NONE
+	sorter.select(Rhythia.score_sort)
+	sorter.connect("item_selected",self,"_set_sort")
+	filters.add_child(sorter)
 	scroll = ScrollContainer.new()
 	scroll.size_flags_vertical = SIZE_EXPAND_FILL
 	scroll.scroll_horizontal_enabled = false
@@ -74,6 +92,15 @@ func _label(parent:Node,size:int,color:Color) -> Label:
 	label.mouse_filter = MOUSE_FILTER_IGNORE
 	parent.add_child(label)
 	return label
+
+func _toggle(parent:Node,text:String,on:bool,method:String):
+	var toggle = CheckBox.new()
+	toggle.text = text
+	toggle.add_font_override("font",_font(13))
+	toggle.focus_mode = FOCUS_NONE
+	toggle.pressed = on
+	toggle.connect("toggled",self,method)
+	parent.add_child(toggle)
 
 func _box(fill:Color,border:Color) -> StyleBoxFlat:
 	var box = StyleBoxFlat.new()
@@ -123,10 +150,10 @@ func _when(time:int) -> String:
 	return "%d %s %d, %s" % [date.day,MONTHS[date.month - 1],date.year,clock]
 
 func show_song(song:Song):
-	for child in list.get_children():
-		if child is Label: child.queue_free() # the "no scores" message
+	if is_instance_valid(empty_label): empty_label.queue_free()
 	for row in pool: row.button.visible = false
 	entries = []
+	shown = []
 	by_path.clear()
 	list.rect_min_size.y = 0
 	scroll.scroll_vertical = 0
@@ -142,19 +169,57 @@ func show_song(song:Song):
 	count.text = "Loading..."
 	reader.start(["find",generation],self,"_find",song.id)
 
+func _set_show_failed(on:bool):
+	Rhythia.show_failed_runs = on
+	_refresh()
+
+func _set_show_practice(on:bool):
+	Rhythia.show_practice_runs = on
+	_refresh()
+
+func _set_sort(index:int):
+	Rhythia.score_sort = index
+	_sort()
+	_refresh()
+
+func _refresh():
+	scroll.scroll_vertical = 0
+	if !entries.empty(): _filter()
+
+func _allowed(entry:Dictionary) -> bool:
+	if Rhythia.show_failed_runs and Rhythia.show_practice_runs: return true
+	if !entry.has("view"): return false # not read yet, so its kind is unknown
+	if !Rhythia.show_failed_runs and entry.get("failed",false): return false
+	return Rhythia.show_practice_runs or !entry.get("practice",false)
+
+func _filter():
+	shown = []
+	for entry in entries:
+		if _allowed(entry): shown.append(entry)
+	var total = entries.size()
+	var noun = "play" if total == 1 else "plays"
+	if shown.size() == total: count.text = "%d %s" % [total,noun]
+	else: count.text = "%d of %d %s" % [shown.size(),total,noun]
+	list.rect_min_size.y = max(int((shown.size() + 1) / 2) * (ROW_HEIGHT + GAP.y) - GAP.y,0)
+	if is_instance_valid(empty_label): empty_label.queue_free()
+	if shown.empty():
+		empty_label = _label(list,14,MUTED)
+		empty_label.text = "Loading..." if unread > 0 else "No scores match these filters."
+		list.rect_min_size.y = 30
+	dirty = true
+
 func _on_found(replays:Array):
-	count.text = "" if replays.empty() else "%d %s" % [replays.size(),"play" if replays.size() == 1 else "plays"]
 	if replays.empty():
-		var empty = _label(list,14,MUTED)
-		empty.text = "No scores yet. Play this map to record one."
+		count.text = ""
+		empty_label = _label(list,14,MUTED)
+		empty_label.text = "No scores yet. Play this map to record one."
 		list.rect_min_size.y = 30
 		return
 	entries = replays
 	for entry in entries: by_path[entry.path] = entry
 	to_read = entries.duplicate()
 	unread = entries.size()
-	list.rect_min_size.y = int((entries.size() + 1) / 2) * (ROW_HEIGHT + GAP.y) - GAP.y
-	dirty = true
+	_filter()
 	set_process(true)
 	_read_next()
 
@@ -172,11 +237,11 @@ func _process(_delta):
 	for slot in range(pool.size()):
 		var row = pool[slot]
 		var index = first + slot
-		row.button.visible = slot < wanted and index < entries.size()
+		row.button.visible = slot < wanted and index < shown.size()
 		if !row.button.visible: continue
 		row.button.rect_position = Vector2((index % 2) * (width + GAP.x),(index / 2) * step)
 		row.button.rect_size = Vector2(width,ROW_HEIGHT)
-		_show(row,entries[index])
+		_show(row,shown[index])
 
 func _read_next():
 	if to_read.empty(): return
@@ -311,19 +376,28 @@ func _on_read(job:Array,result):
 		CACHE[info.key] = info
 		if by_path.has(path): _fill(by_path[path],info)
 	unread -= result.size()
-	dirty = true
 	_read_next()
 	_sort()
+	_filter()
 
-# Once every file is read: most RP first, then passes, accuracy and date
+# Once every file is read, in the chosen order; ties go newest first
 func _sort():
 	if unread > 0: return
 	entries.sort_custom(self,"_better")
 	dirty = true
 
 func _better(a,b):
-	for i in range(3):
-		if a.rank[i] != b.rank[i]: return a.rank[i] > b.rank[i]
+	match Rhythia.score_sort:
+		0: # most RP, then passes, then accuracy
+			for i in range(3):
+				if a.rank[i] != b.rank[i]: return a.rank[i] > b.rank[i]
+		2: return a.time < b.time
+		3:
+			if a.rank[2] != b.rank[2]: return a.rank[2] > b.rank[2]
+		4:
+			var x = a.get("misses",INF) # unscored replays go last
+			var y = b.get("misses",INF)
+			if x != y: return x < y
 	return a.time > b.time
 
 # What this run earned, by the same rules as Game.award_local_rp()
@@ -364,7 +438,10 @@ func _fill(entry:Dictionary,info:Dictionary):
 	view.grade = grade[0]
 	view.grade_color = grade[1]
 	view.main = "%.2f%%, %d %s" % [acc * 100,misses,"miss" if misses == 1 else "misses"]
+	entry.misses = misses
 	var passed = !info.gave_up and info.judged >= info.note_count
+	entry.practice = "so:" in info.state # started part way through
+	entry.failed = !entry.practice and !passed
 	var result = "Passed"
 	if info.gave_up: result = "Gave up\nat " + at
 	elif "so:" in info.state: result = "Practice"

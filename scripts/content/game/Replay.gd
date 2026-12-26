@@ -354,7 +354,6 @@ func read_data(from_path:String=""):
 
 # Playback
 var last_ms:float = -100000000000
-var last_pos_offset:int = 0
 
 # Straight lines between samples; works for any ms, so it can't drift
 func _sample_at(ms:float) -> Vector2:
@@ -380,54 +379,28 @@ func get_cursor_position(ms:float):
 	elif autoplayer:
 		return Vector2(1,-1)*dance.update(ms)
 	else:
-		var start_off:int = last_pos_offset
 		debug_txt.ms = ms
-		debug_txt.start_off = last_pos_offset
-		update_debug_text()
-	#	if ms >= last_ms:
-	#		start_off = last_pos_offset
-	#		last_ms = ms
 		var ap:Vector3
 		var bp:Vector3
-		var rem = 0
+		# Samples are newest first. Nothing is removed, so playback can jump backwards.
 		if ms >= end_ms:
-			ap = cursor_positions[cursor_positions.size()-1]
+			ap = cursor_positions[0]
 			bp = Vector3(1,-1,end_ms+3000)
 		else:
-			for i in range(cursor_positions.size()-2,0,-1):
-				var p:Vector3 = cursor_positions[i]
-				if p.z >= ms:
-	#				breakpoint
-					if i != cursor_positions.size(): ap = cursor_positions[i+1]
-					else: ap = Vector3(1,-1,-3000*Globals.speed_multi[Rhythia.mod_speed_level])
-					bp = p
-					last_pos_offset = i
-					break
-				else:
-					rem += 1
-		
-		if !ap or !bp:
-			ap = cursor_positions[last_pos_offset]
-			bp = Vector3(ap.x,ap.y,ap.z+10)
-		
-		var i = last_pos_offset
-		rem = max(rem-1,0)
-		var rc = 0
-		for _n in range(rem):
-			cursor_positions.remove(cursor_positions.size()-1)
-			rc += 1
-			rem += 1
-			i -= 1
-		last_pos_offset -= i
-		
+			# the last index that is still at or after ms
+			var low = 0
+			var high = cursor_positions.size()-1
+			while low < high:
+				var mid = (low + high + 1) / 2
+				if cursor_positions[mid].z >= ms: low = mid
+				else: high = mid - 1
+			var i = int(clamp(low,1,cursor_positions.size()-2))
+			ap = cursor_positions[i+1]
+			bp = cursor_positions[i]
 		
 		var a2 = Vector2(ap.x,ap.y)
 		var b2 = Vector2(bp.x,bp.y)
 		var v = clamp(smoothstep(ap.z,bp.z,ms),0,1)
-		debug_txt.rc = rc
-		debug_txt.rem = rem
-		debug_txt.i = i
-		debug_txt.cpos_size = cursor_positions.size()
 		debug_txt.a = ap
 		debug_txt.b = bp
 		debug_txt.v = v
@@ -437,15 +410,12 @@ func get_cursor_position(ms:float):
 		update_debug_text() 
 		return res
 
-var last_sig_ms:float = -100000000000
-var last_sig_offset:int = -1
+var next_trigger:int = 0
 func get_signals(ms:float) -> Array:
 	var out:Array = []
-	for p in triggers:
-		if p[0] <= ms:
-			out.append(p)
-			triggers.pop_front()
-		else: break
+	while next_trigger < triggers.size() and triggers[next_trigger][0] <= ms:
+		out.append(triggers[next_trigger])
+		next_trigger += 1
 	
 	if out.size() != 0: print("out ",out)
 	return out

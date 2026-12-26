@@ -408,13 +408,17 @@ func _local_image(target:TextureRect,path:String):
 		texture.create_from_image(image)
 		target.texture = texture
 
+# The banner stays 16:9 at whatever width the page gives it
+func _fit_banner(back:Control):
+	back.rect_min_size.y = round(back.rect_size.x * 9 / 16)
+
 # Banner, avatar, name and the stat boxes. Returns the boxes' value labels.
 func _header(name:String,flag:String,boxes:Array,avatar_url:String,banner_url:String,footer:String) -> Dictionary:
 	var box = UIStyle.card(content,14)
 	var back = ColorRect.new()
 	back.color = Color.black
 	back.mouse_filter = MOUSE_FILTER_IGNORE
-	back.rect_min_size.y = 150
+	back.connect("resized",self,"_fit_banner",[back])
 	box.add_child(back)
 	var banner = _image(back,Vector2.ZERO,banner_url)
 	banner.set_anchors_and_margins_preset(Control.PRESET_WIDE)

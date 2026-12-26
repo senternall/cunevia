@@ -843,6 +843,128 @@ func _process(delta:float):
 			$Outer.get("material/0").albedo_color = Color.from_hsv(Rhythia.rainbow_t*0.1,0.65,1)
 
 
+# Where a replay is when the map time first reaches target. Own replays are
+# clocked in real time (rms) and their pauses and skips move map time about, so
+# this walks those events from the start. min_rms keeps forward seeks forward.
+func replay_state_at(target:float,min_rms:float) -> Dictionary:
+	var state = {rms = 0.0, ms = Rhythia.start_offset - (3000 * speed_multi), pause_state = 0,
+		pause_ms = 0.0, unpause_rms = 0.0, pauses = 0, marks = [], next = 0}
+	state.furthest = state.ms
+	var triggers:Array = Rhythia.replay.triggers
+	while true:
+		var event = triggers[state.next] if state.next < triggers.size() else null
+		var until:float = event[0] if event else INF
+		if state.pause_state >= 0: # playing, or counting down to unpause
+			var reached = state.rms + max(target - state.ms,0) / speed_multi
+			if reached <= until and reached >= min_rms:
+				_run_to(state,reached)
+				return state
+		if event == null: # paused for good, or already past the target
+			if state.pause_state >= 0: _run_to(state,max(state.rms,min_rms))
+			return state
+		if event[1] == Globals.RS_GIVEUP: # stop just short, so it plays out
+			_run_to(state,max(state.rms,until - 1))
+			return state
+		_run_to(state,until)
+		state.next += 1
+		match int(event[1]):
+			Globals.RS_PAUSE:
+				state.pause_state = -1
+				state.pause_ms = state.ms
+				state.marks.append(state.ms)
+				state.pauses += 1
+			Globals.RS_START_UNPAUSE:
+				state.pause_state = 1
+				state.unpause_rms = state.rms
+				state.ms = state.pause_ms - (750 * speed_multi)
+			Globals.RS_CANCEL_UNPAUSE:
+				state.pause_state = -1
+				state.ms = state.pause_ms
+			Globals.RS_FINISH_UNPAUSE:
+				state.pause_state = 0
+			Globals.RS_SKIP:
+				var before:float = state.ms
+				for note in notes:
+					if note[1] > state.ms:
+						state.ms = note[1] - 1000 - (1000 * speed_multi)
+						break
+				state.furthest = max(state.furthest,state.ms)
+				if state.ms >= target and state.rms >= min_rms:
+					if before < target: state.skipped = [before,state.ms] # target is inside the gap
+					return state
+	return state
+
+func _run_to(state:Dictionary,rms_to:float):
+	if state.pause_state >= 0:
+		state.ms += (rms_to - state.rms) * speed_multi
+		state.furthest = max(state.furthest,state.ms)
+	if state.pause_state > 0:
+		state.pause_state = max(1 - (rms_to - state.unpause_rms) / 750.0,0)
+	state.rms = rms_to
+
+# Which notes have been judged by then, as [time, was hit]
+func _judged(state:Dictionary) -> Array:
+	var out:Array = []
+	var paused_at:float = state.marks.max() if !state.marks.empty() else -INF
+	for i in range(notes.size()):
+		var time:float = notes[i][1]
+		notes[i][2] = Globals.NSTATE_ACTIVE
+		if time > state.furthest: continue
+		var hit = Rhythia.visual_mode or Rhythia.replay.should_hit(i)
+		if hit: notes[i][2] = Globals.NSTATE_HIT
+		elif time + hit_window < state.furthest or time <= paused_at: notes[i][2] = Globals.NSTATE_MISS
+		else: continue
+		out.append([time,hit])
+	return out
+
+func seek(target:float,direction:int):
+	var last:float = get_parent().last_ms
+	if direction > 0 and ms >= last: return # nothing further on
+	target = min(target,last)
+	var min_rms:float = rms if direction > 0 else 0.0
+	var state = replay_state_at(target,min_rms)
+	if direction < 0 and state.has("skipped"):
+		# going back into a skipped break would only skip again, so count the time
+		# still owed from before the break
+		var owed = (ms - target) - max(ms - state.skipped[1],0)
+		state = replay_state_at(state.skipped[0] - max(owed,1000),0.0)
+	var fatal:float = get_parent().recount(_judged(state),state.marks)
+	if fatal >= 0: # past the death: go to the fatal note and let it happen
+		state = replay_state_at(fatal,0.0)
+		get_parent().recount(_judged(state),state.marks)
+	
+	ms = min(state.ms,last)
+	rms = state.rms
+	pause_state = state.pause_state
+	pause_ms = state.pause_ms
+	replay_unpause = state.pause_state > 0
+	replay_sig = []
+	Rhythia.replay.next_trigger = state.next
+	Rhythia.song_end_pause_count = state.pauses
+	if Rhythia.replay.autoplayer: Rhythia.replay.dance = BouncyDanceMover.new(Rhythia.replay.song)
+	
+	current_note = 0
+	while current_note < notes.size() and notes[current_note][1] + hit_window + 100 < ms:
+		current_note += 1
+	out_of_notes = current_note == notes.size()
+	last_reposition_ms = ms
+	
+	$Music.stop()
+	$Music.volume_db = Rhythia.music_volume_db
+	music_started = (ms + Rhythia.music_offset) >= Rhythia.start_offset
+	if music_started and pause_state >= 0:
+		$Music.play((ms + Rhythia.music_offset)/1000)
+		$Music.stream_paused = get_tree().paused
+	
+	# redraw now, as nothing here runs while the viewer has the replay paused
+	$Cursor.snap_to_replay()
+	if Rhythia.get("cam_unlock"):
+		get_node("../..").get_node("Camera")._process(0)
+		do_spin()
+	else: do_half_lock()
+	reposition_notes()
+	last_usec = OS.get_ticks_usec()
+
 func _exit_tree():
 	# Remove anything sitting outside of the tree
 	scoreEffect.queue_free()

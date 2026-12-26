@@ -197,6 +197,10 @@ func _process(delta):
 	if Rhythia.replaying and Input.is_action_just_pressed("pause"):
 		get_tree().paused = !get_tree().paused
 	
+	if Rhythia.replaying:
+		if Input.is_action_just_pressed("ui_right"): seek_replay(1)
+		elif Input.is_action_just_pressed("ui_left"): seek_replay(-1)
+	
 	if get_tree().paused:
 		$Spawn.last_usec = OS.get_ticks_usec()
 	
@@ -230,6 +234,20 @@ func get_point_amt() -> int:
 
 func hit(col):
 	emit_signal("hit",col)
+	var points = count_hit()
+	update_hud()
+	
+	if Rhythia.hit_fov:
+		if Rhythia.hit_fov_additive:
+			$"../Camera".fov += Rhythia.hit_fov_amplifier
+		elif Rhythia.hit_fov_exponential:
+			$"../Camera".fov *= Rhythia.hit_fov_amplifier
+		else:
+			$"../Camera".fov = Rhythia.get("fov") - Rhythia.hit_fov_amplifier
+	
+	return points
+
+func count_hit() -> int:
 	hits += 1
 	total_notes += 1
 	if !Rhythia.mod_no_regen: energy = clamp(energy+energy_per_hit,0,max_energy)
@@ -244,27 +262,12 @@ func hit(col):
 		lvl_progress = 0
 		combo_level += 1
 		if combo_level == 8: lvl_progress = 10
-	update_hud()
-	
-	if Rhythia.hit_fov:
-		if Rhythia.hit_fov_additive:
-			$"../Camera".fov += Rhythia.hit_fov_amplifier
-		elif Rhythia.hit_fov_exponential:
-			$"../Camera".fov *= Rhythia.hit_fov_amplifier
-		else:
-			$"../Camera".fov = Rhythia.get("fov") - Rhythia.hit_fov_amplifier
-	
 	score += points
 	return points
 
 func miss(col):
 	emit_signal("miss",col)
-	misses += 1
-	total_notes += 1
-	energy = clamp(energy-1,0,max_energy)
-	combo = 0
-	lvl_progress = 0
-	if combo_level != 1: combo_level -= 1
+	count_miss()
 	update_hud()
 	if energy == 0: 
 		if Rhythia.mod_nofail:
@@ -273,6 +276,61 @@ func miss(col):
 				Rhythia.fail_asp.play()
 		else:
 			end(Globals.END_FAIL)
+
+func count_miss():
+	misses += 1
+	total_notes += 1
+	energy = clamp(energy-1,0,max_energy)
+	combo = 0
+	lvl_progress = 0
+	if combo_level != 1: combo_level -= 1
+
+# Recounts everything after a replay seek. results holds [note time, was hit] in
+# note order. Returns the time of the miss that would end the run, or -1.
+func recount(results:Array,pause_marks:Array) -> float:
+	hits = 0
+	misses = 0
+	total_notes = 0
+	score = 0
+	combo = 0
+	max_combo = 0
+	combo_level = 1
+	lvl_progress = 0
+	energy = max_energy
+	song_has_failed = false
+	var pause = 0
+	for result in results:
+		while pause < pause_marks.size() and pause_marks[pause] < result[0]:
+			combo_level = 1
+			lvl_progress = 0
+			pause += 1
+		if result[1]: count_hit()
+		else:
+			if energy <= 1 and !Rhythia.mod_nofail: return result[0]
+			count_miss()
+			if energy == 0: song_has_failed = true
+	while pause < pause_marks.size():
+		combo_level = 1
+		lvl_progress = 0
+		pause += 1
+	return -1.0
+
+const SEEK_MS = 5000.0
+
+func seek_replay(direction:int):
+	if ending or !$Spawn.active or !$Spawn.notes_loaded: return
+	if Rhythia.replay.sv == 1: return # these judge by live collision, nothing to rebuild from
+	$Spawn.seek($Spawn.ms + direction * SEEK_MS,direction)
+	passed = false
+	$HUD/GiveUpHud.visible = false
+	$HUD.friend.failed = false
+	if $Spawn.ms <= last_ms:
+		head.get_node("EyeL").visible = true
+		head.get_node("HappyL").visible = false
+		head.get_node("EyeR").visible = true
+		head.get_node("HappyR").visible = false
+	update_hud()
+	update_timer($Spawn.ms,$Spawn.can_skip)
 
 
 func _ready():
@@ -322,7 +380,8 @@ func _ready():
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 
 func award_local_rp():
-	if Rhythia.was_replay or Rhythia.start_offset != 0 or Rhythia.song_end_total_notes <= 0: return
+	# was_replay is only set once the menu loads again; replaying covers the run itself
+	if Rhythia.replaying or Rhythia.was_replay or Rhythia.start_offset != 0 or Rhythia.song_end_total_notes <= 0: return
 	var song = Rhythia.selected_song
 	var passed = Rhythia.song_end_type == Globals.END_PASS
 	var accuracy = float(Rhythia.song_end_hits) / Rhythia.song_end_total_notes
