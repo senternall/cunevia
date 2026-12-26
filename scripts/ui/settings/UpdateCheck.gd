@@ -22,7 +22,7 @@ func _pressed():
 		elif Globals.cmdline.keys().has("updated"):
 			var rdir = Directory.new()
 			rdir.open(OS.get_executable_path().get_base_dir())
-			if rdir.file_exists("SoundSpacePlus.pck.old"):
-				rdir.remove("SoundSpacePlus.pck.old")
+			if rdir.file_exists("cunevia.pck.old"):
+				rdir.remove("cunevia.pck.old")
 			if rdir.file_exists("update.zip"):
 				rdir.remove("update.zip")

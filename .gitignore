@@ -9,4 +9,7 @@ export_presets.cfg
 addons/discord_game_sdk/bin/**
 
 .vscode/settings.json
+Builds/**
 
+
+Builds/

@@ -113,14 +113,19 @@ func _apply(song,map):
 	if status in RANKED_STATUSES:
 		var stars = map.get("starRating")
 		if stars == null and known != null: stars = known.stars
-		if stars == null: return # no rating yet, so look again next launch
+		if stars == null: stars = 0.0 # calculated right after this scan
 		if known == null or !known.ranked: found += 1
-		data.maps[song.id] = {stars = float(stars), ranked = true}
+		_set_entry(song.id,float(stars),true)
 	elif status != "LEGACY" and known != null and known.ranked:
 		# the map browser counts Legacy as ranked, so those are left alone
 		removed += 1
-		data.maps[song.id] = {stars = known.stars, ranked = false}
+		_set_entry(song.id,float(known.stars),false)
 	data.id_scanned[song.id] = true
+
+# Only the ranked status comes from the site: calculated stars are kept
+func _set_entry(id:String,stars:float,ranked:bool):
+	if LocalRatings.needs_rating(id): data.maps[id] = {stars = stars, ranked = ranked}
+	else: data.maps[id].ranked = ranked
 
 func _finish():
 	LocalRatings.save_data(data)

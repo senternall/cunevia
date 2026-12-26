@@ -385,6 +385,10 @@ func award_local_rp():
 	var song = Rhythia.selected_song
 	var passed = Rhythia.song_end_type == Globals.END_PASS
 	var accuracy = float(Rhythia.song_end_hits) / Rhythia.song_end_total_notes
+	if LocalRatings.needs_rating(song.id):
+		var notes = song.read_notes()
+		if !notes.empty():
+			LocalRatings.put_stars(song.id,preload("res://scripts/StarCalc.gd").rate(notes))
 	var known = LocalRatings.load_data().maps.get(song.id)
 	var paused = Rhythia.song_end_pause_count > 0
 	var mult = Globals.speed_multi[Rhythia.mod_speed_level]
@@ -404,11 +408,6 @@ func award_local_rp():
 	},Rhythia.song_end_hits)
 	if best:
 		Globals.notify(Globals.NOTIFY_INFO,"%d RP" % rp,"New best RP")
-
-	if passed and known == null:
-		var rater = LocalRatings.new()
-		get_tree().root.call_deferred("add_child",rater)
-		rater.call_deferred("rate_unknown",song.id,song.read_notes().duplicate())
 
 # Songs keep their cover texture once loaded. Drop the ones that can be
 # read back from the .sspm file; they reload when the menu asks again.

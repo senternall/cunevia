@@ -1,0 +1,1375 @@
+ERROR: Failed loading resource: res://localization/localization.csv. Make sure resources have been imported by opening the project in the editor at least once.
+   at: _load (core/io/resource_loader.cpp:283)
+Mono: Failed to load project assembly
+Godot Engine v3.6.3.stable.mono.official.a3378686f - https://godotengine.org
+XInput: Refreshing devices.
+XInput: Absolute pointing device: xwayland-pointer:1
+XInput: No touch devices found.
+Detecting GPUs, set DRI_PRIME in the environment to override GPU detection logic.
+Only one GPU found, using default.
+XcursorGetTheme could not get cursor theme
+Using GLES3 video driver
+OpenGL ES 3.0 Renderer: NVIDIA GeForce RTX 3060 Laptop GPU/PCIe/SSE2
+Async. shader compilation: OFF
+OpenGL ES 2D Batching: ON
+Batching Options:
+	max_join_item_commands 16
+	colored_vertex_format_threshold 0.25
+	batch_buffer_effective_size 16384
+	light_scissor_area_threshold 1
+	item_reordering_lookahead 4
+	light_max_join_items 32
+	single_rect_fallback False
+	debug_flash False
+	diagnose_frame False
+PulseAudio: context other
+PulseAudio: context other
+PulseAudio: context other
+PulseAudio: context ready
+PulseAudio: Detecting channels for device: alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__Headphones__sink
+PulseAudio: detected 2 output channels
+PulseAudio: audio buffer frames: 512 calculated output latency: 11ms
+JoypadLinux: udev enabled and loaded successfully.
+ 
+Loading resource: res://localization/localization.csv
+Loading resource: res://localization/localization.en.translation
+Loading resource: res://localization/localization.fr.translation
+Loading resource: res://localization/localization.ja.translation
+Loading resource: res://localization/localization.pl.translation
+Loading resource: res://localization/localization.es.translation
+Loading resource: res://localization/localization.it.translation
+Loading resource: res://addons/godot-openvr/godot_openvr.gdnlib
+Construct gdnative interface
+
+Mono: Initializing module...
+Mono JIT compiler version 6.12.0 (/)
+Mono: Log file is: '/home/charlotte/.local/share/godot/mono/mono_logs/2026-12-26_03.36.37_402659.log'
+Mono: Runtime initialized
+Mono: Loading assembly mscorlib...
+Mono: Assembly mscorlib loaded from path: /home/charlotte/Documents/Godot_v3.6.3-stable_mono_x11_64/GodotSharp/Mono/lib/mono/4.5/mscorlib.dll
+Mono: Loading scripts domain...
+Mono: Creating domain 'GodotEngine.Domain.Scripts'...
+Mono: INITIALIZED
+Mono: Loading assembly GodotSharp...
+Mono: Assembly GodotSharp loaded from path: /home/charlotte/Documents/rhythiacustom/.mono/assemblies/Debug/GodotSharp.dll
+Mono: Loading assembly GodotSharpEditor...
+Mono: Assembly GodotSharpEditor loaded from path: /home/charlotte/Documents/rhythiacustom/.mono/assemblies/Debug/GodotSharpEditor.dll
+Mono: Loading assembly GodotTools...
+Mono: Assembly GodotTools loaded from path: /home/charlotte/Documents/Godot_v3.6.3-stable_mono_x11_64/GodotSharp/Tools/GodotTools.dll
+Mono: Loading assembly GodotTools.ProjectEditor...
+Mono: Assembly GodotTools.ProjectEditor loaded from path: /home/charlotte/Documents/Godot_v3.6.3-stable_mono_x11_64/GodotSharp/Tools/GodotTools.ProjectEditor.dll
+Mono: Loading assembly Rhythia...
+Loading resource: res://default_bus_layout.tres
+CORE API HASH: 1352847222286658409
+EDITOR API HASH: 6743342937831328385
+Loading resource: res://default_env.tres
+Construct gdnative interface
+
+Destruct gdnative interface
+
+Class 'AudioEffectReverbInstance' is not exposed, skipping.
+Class 'BulletPhysicsDirectSpaceState' is not exposed, skipping.
+Class 'BulletPhysicsServer' is not exposed, skipping.
+Class 'EditorPropertyNameProcessor' is not exposed, skipping.
+Class 'GDScriptNativeClass' is not exposed, skipping.
+Class 'GLTFDocumentExtensionPhysics' is not exposed, skipping.
+Class 'IP_Unix' is not exposed, skipping.
+Class 'InputDefault' is not exposed, skipping.
+Class 'MonoGCHandle' is not exposed, skipping.
+Class 'Physics2DDirectSpaceStateSW' is not exposed, skipping.
+Class 'Physics2DServerSW' is not exposed, skipping.
+Class 'ResourceImporterMP3' is not exposed, skipping.
+Class 'ResourceImporterOGGVorbis' is not exposed, skipping.
+Loading resource: /home/charlotte/.config/godot/editor_settings-3.tres
+EditorSettings: Load OK!
+Loading resource: res://scripts/Globals.gd
+Loading resource: res://scripts/content/resources/AudioLoader.gd
+Loading resource: res://scripts/content/resources/ImageLoader.gd
+Loading resource: res://scripts/ui/ConfirmationPrompt2D.gd
+Loading resource: res://scripts/ui/StringPrompt2D.gd
+Loading resource: res://scripts/ui/FileSelector.gd
+Loading resource: res://scripts/ui/Notify2D.gd
+Loading resource: res://scripts/Online.gd
+Loading resource: res://scripts/content/game/Song.gd
+Loading resource: res://scripts/content/MapDataCache.gd
+Loading resource: res://scripts/content/Registry.gd
+Loading resource: res://scripts/content/game/ColorSet.gd
+Loading resource: res://scripts/content/game/BackgroundWorld.gd
+Loading resource: res://scripts/content/game/NoteMesh.gd
+Loading resource: res://scripts/content/game/NoteEffect.gd
+Loading resource: res://scripts/Rhythia.gd
+Loading resource: res://scripts/content/game/Replay.gd
+Loading resource: res://scripts/content/Formats.gd
+Loading resource: res://scripts/LocalRatings.gd
+Loading resource: res://scripts/StarCalc.gd
+Loading resource: res://scripts/cursordance/DanceMover.gd
+Loading resource: res://scripts/cursordance/Bouncy.gd
+Loading resource: res://vr/VRPlayer.gd
+Loading resource: res://scripts/content/resources/ResourceQueue.gd
+Loading resource: res://scripts/cursordance/Dance.gd
+Loading resource: res://scripts/game/SFXManager.gd
+Loading resource: res://addons/discord_game_sdk/discord.gd
+Loading resource: res://addons/discord_game_sdk/discord_core.gdns
+Loading resource: res://addons/discord_game_sdk/discord_sdk.gdnlib
+Loading resource: res://addons/discord_game_sdk/discord_user.gdns
+Loading resource: res://addons/discord_game_sdk/discord_lobby_transaction.gdns
+Loading resource: res://addons/discord_game_sdk/discord_activity_assets.gdns
+Loading resource: res://addons/discord_game_sdk/discord_activity_secrets.gdns
+Loading resource: res://addons/discord_game_sdk/discord_activity_party.gdns
+Loading resource: res://addons/discord_game_sdk/discord_activity_timestamps.gdns
+Loading resource: res://addons/discord_game_sdk/discord_result.gdns
+Loading resource: res://addons/discord_game_sdk/discord_activity.gdns
+Loaded builtin certs
+Socket error: 98
+Failed to bind socket.
+EditorSettings: Save OK!
+Loading resource: res://addons/discord_game_sdk/plugin.gd
+Loading resource: res://addons/godot-openvr/EditorPlugin.gd
+Loading resource: res://addons/godot-openvr/OpenVRExportPlugin.gd
+savepack: begin: Packing steps: 102
+	savepack: step 2: Storing File: res://Builds/linux/actions/actions.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_gamepad.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_generic.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_holographic_controller.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_index_controller.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_oculus_touch.json
+	savepack: step 2: Storing File: res://Builds/linux/actions/bindings_vive_controller.json
+	savepack: step 3: Storing File: res://LICENSE.txt
+	savepack: step 3: Storing File: res://LSPatronList.gdc
+	savepack: step 3: Storing File: res://addons/discord_game_sdk/discord.gdc
+	savepack: step 3: Storing File: res://addons/discord_game_sdk/discord_activity.gdns
+	savepack: step 3: Storing File: res://addons/discord_game_sdk/discord_activity_assets.gdns
+	savepack: step 3: Storing File: res://addons/discord_game_sdk/discord_activity_manager.gdns
+	savepack: step 3: Storing File: res://addons/discord_game_sdk/discord_activity_party.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_activity_secrets.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_activity_timestamps.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_core.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_lobby.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_lobby_manager.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_lobby_transaction.gdns
+	savepack: step 4: Storing File: res://addons/discord_game_sdk/discord_overlay_manager.gdns
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/discord_party_size.gdns
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/discord_result.gdns
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/discord_sdk.gdnlib
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/discord_user.gdns
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/example/lobby/chat_message.gdc
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/example/lobby/game.gdc
+	savepack: step 5: Storing File: res://addons/discord_game_sdk/example/lobby/game_state.gdc
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/example/lobby/lobby.gdc
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/example/lobby/lobby.tscn
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/example/lobby/member.gdc
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/example/rich_presence/rich_presence.gdc
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/example/rich_presence/rich_presence.tscn
+	savepack: step 6: Storing File: res://addons/discord_game_sdk/plugin.gdc
+	savepack: step 6: Storing File: res://addons/godot-openvr/EditorPlugin.gdc
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRAction.gdns
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRConfig.gdns
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRController.gdns
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRExportPlugin.gdc
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRHaptics.gdns
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVROverlay.gdns
+	savepack: step 7: Storing File: res://addons/godot-openvr/OpenVRPose.gdns
+	savepack: step 8: Storing File: res://addons/godot-openvr/OpenVRRenderModel.gdns
+	savepack: step 8: Storing File: res://addons/godot-openvr/OpenVRSkeleton.gdns
+	savepack: step 8: Storing File: res://addons/godot-openvr/actions/actions.json
+	savepack: step 8: Storing File: res://addons/godot-openvr/actions/bindings_gamepad.json
+	savepack: step 8: Storing File: res://addons/godot-openvr/actions/bindings_generic.json
+	savepack: step 8: Storing File: res://addons/godot-openvr/actions/bindings_holographic_controller.json
+	savepack: step 9: Storing File: res://addons/godot-openvr/actions/bindings_index_controller.json
+	savepack: step 9: Storing File: res://addons/godot-openvr/actions/bindings_oculus_touch.json
+	savepack: step 9: Storing File: res://addons/godot-openvr/actions/bindings_vive_controller.json
+	savepack: step 9: Storing File: res://addons/godot-openvr/godot_openvr.gdnlib
+	savepack: step 9: Storing File: res://.import/icon.png-a89ecb8be28ea6c50eeae0c3cb0cd271.stex
+	savepack: step 9: Storing File: res://addons/godot-openvr/icon.png.import
+	savepack: step 9: Storing File: res://addons/godot-openvr/meshes/blinn1.material
+	savepack: step 9: Storing File: res://addons/godot-openvr/meshes/blinn2.material
+	savepack: step 10: Storing File: res://.import/hands_albedo.png-149a10baba7906560a9f9eab8fadf1d8.s3tc.stex
+	savepack: step 10: Storing File: res://addons/godot-openvr/meshes/hands_albedo.png.import
+	savepack: step 10: Storing File: res://.import/hands_normal.png-eab7a86e959f13e1294e8f67904a8873.s3tc.stex
+	savepack: step 10: Storing File: res://addons/godot-openvr/meshes/hands_normal.png.import
+	savepack: step 10: Storing File: res://addons/godot-openvr/meshes/models_hands_vr_glove_vmat.material
+	savepack: step 10: Storing File: res://.import/vr_glove_left_model_slim.glb-8eb4d606fd297e3eb0e89b81fe711f50.scn
+	savepack: step 10: Storing File: res://addons/godot-openvr/meshes/vr_glove_left_model_slim.glb.import
+	savepack: step 10: Storing File: res://.import/vr_glove_right_model_slim.glb-c6782795f1fc3235de97a5f6c8ba1231.scn
+	savepack: step 10: Storing File: res://addons/godot-openvr/meshes/vr_glove_right_model_slim.glb.import
+	savepack: step 10: Storing File: res://addons/godot-openvr/scenes/framecounter_in_3d.tscn
+	savepack: step 10: Storing File: res://addons/godot-openvr/scenes/ovr_controller.gdc
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_controller.tscn
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_first_person.tscn
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_left_hand.tscn
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_main.gdc
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_render_model.gdc
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_render_model.tscn
+	savepack: step 11: Storing File: res://addons/godot-openvr/scenes/ovr_right_hand.tscn
+	savepack: step 12: Storing File: res://addons/godot-openvr/scenes/ovr_shader_cache.gdc
+	savepack: step 12: Storing File: res://addons/godot-openvr/scenes/ovr_shader_cache.tscn
+	savepack: step 12: Storing File: res://addons/native_dialogs/bin/native_dialog_message.gdns
+	savepack: step 12: Storing File: res://addons/native_dialogs/bin/native_dialog_notify.gdns
+	savepack: step 12: Storing File: res://addons/native_dialogs/bin/native_dialog_open_file.gdns
+	savepack: step 12: Storing File: res://addons/native_dialogs/bin/native_dialog_save_file.gdns
+	savepack: step 12: Storing File: res://addons/native_dialogs/bin/native_dialog_select_folder.gdns
+Loading resource: res://addons/native_dialogs/bin/native_dialogs.gdnlib
+	savepack: step 13: Storing File: res://addons/native_dialogs/bin/native_dialogs.gdnlib
+	savepack: step 13: Storing File: res://.import/native_dialog_message.png-d3a3788b812cbdd538caffc1bd4f6303.stex
+	savepack: step 13: Storing File: res://addons/native_dialogs/icons/native_dialog_message.png.import
+	savepack: step 13: Storing File: res://.import/native_dialog_notify.png-5ccb03b82c726e402d1ee63705cdfce9.stex
+	savepack: step 13: Storing File: res://addons/native_dialogs/icons/native_dialog_notify.png.import
+	savepack: step 13: Storing File: res://.import/native_dialog_open_file.png-94d31b95f481d556dcb2679a4986fc3e.stex
+	savepack: step 13: Storing File: res://addons/native_dialogs/icons/native_dialog_open_file.png.import
+	savepack: step 13: Storing File: res://.import/native_dialog_save_file.png-488c5f5500af041c2ce0b2fc9836df36.stex
+	savepack: step 13: Storing File: res://addons/native_dialogs/icons/native_dialog_save_file.png.import
+	savepack: step 13: Storing File: res://.import/native_dialog_select_folder.png-38710e428d30ce3e92fad43e6141022e.stex
+	savepack: step 13: Storing File: res://addons/native_dialogs/icons/native_dialog_select_folder.png.import
+	savepack: step 13: Storing File: res://addons/native_dialogs/native_dialogs.gdc
+	savepack: step 14: Storing File: res://addons/native_dialogs/plugin.gdc
+	savepack: step 14: Storing File: res://.import/ears.obj-30772b8bf9186f0c2c723ede1810d521.mesh
+	savepack: step 14: Storing File: res://assets/accessories/alt_cubella_hair/ears.obj.import
+	savepack: step 14: Storing File: res://.import/hair.obj-0dc887ae901337badc98b5074aa1b193.mesh
+	savepack: step 14: Storing File: res://assets/accessories/alt_cubella_hair/hair.obj.import
+	savepack: step 14: Storing File: res://.import/alt_mouth.obj-f248f70123f71cd2e56b20d1dcc493f3.mesh
+	savepack: step 14: Storing File: res://assets/accessories/cubella_hair/alt_mouth.obj.import
+	savepack: step 14: Storing File: res://.import/hair.obj-dd1b0c74aeea079a271ad1d853644d4f.mesh
+	savepack: step 14: Storing File: res://assets/accessories/cubella_hair/hair.obj.import
+	savepack: step 14: Storing File: res://.import/mouth.obj-23a48d99b022d68ab975d4c6d053bc39.mesh
+	savepack: step 14: Storing File: res://assets/accessories/cubella_hair/mouth.obj.import
+	savepack: step 15: Storing File: res://assets/animations/Blink.tres
+	savepack: step 15: Storing File: res://assets/animations/Idle.tres
+	savepack: step 15: Storing File: res://assets/animations/Pass.tres
+	savepack: step 15: Storing File: res://.import/circle.obj-30d36ad33fc3648edf79bdd0b0e92491.mesh
+	savepack: step 15: Storing File: res://assets/blocks/circle.obj.import
+	savepack: step 15: Storing File: res://.import/cube.obj-814203342dbb898be1835db763e87b9d.mesh
+	savepack: step 15: Storing File: res://assets/blocks/cube.obj.import
+	savepack: step 15: Storing File: res://.import/default.obj-b57034dadb280cbcf72661322168b71b.mesh
+	savepack: step 15: Storing File: res://assets/blocks/default.obj.import
+	savepack: step 15: Storing File: res://assets/blocks/mat_main.tres
+	savepack: step 16: Storing File: res://.import/plane.obj-02ab72b56b768059467bd5b0c670e88d.mesh
+	savepack: step 16: Storing File: res://assets/blocks/plane.obj.import
+	savepack: step 16: Storing File: res://assets/blocks/quad.tres
+	savepack: step 16: Storing File: res://.import/rounded.obj-be008f826ff1c005cf59837f8c5a08df.mesh
+	savepack: step 16: Storing File: res://assets/blocks/rounded.obj.import
+	savepack: step 16: Storing File: res://.godot/imported/Lato-Black.ttf-0eb70e8fdb6bc04a116f54db659af9e2.fontdata
+	savepack: step 16: Storing File: res://assets/font/Lato/Lato-Black.ttf.import
+	savepack: step 16: Storing File: res://.godot/imported/Lato-BlackItalic.ttf-0274b21bf6ac6a4fb76225afc343e358.fontdata
+	savepack: step 16: Storing File: res://assets/font/Lato/Lato-BlackItalic.ttf.import
+	savepack: step 16: Storing File: res://.godot/imported/Lato-Bold.ttf-fd7f5e2a1ce50cbaae8f245be15e38e7.fontdata
+	savepack: step 16: Storing File: res://assets/font/Lato/Lato-Bold.ttf.import
+	savepack: step 16: Storing File: res://.godot/imported/Lato-BoldItalic.ttf-6a7c6b67ba38795fb13528852db9c786.fontdata
+	savepack: step 16: Storing File: res://assets/font/Lato/Lato-BoldItalic.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-Italic.ttf-06bbd836e57e03f67042d1aa202c4ac6.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-Italic.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-Light.ttf-1614f68b4c7a79e66d124bd9a433cc2c.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-Light.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-LightItalic.ttf-52b820fe4e28d01a99930abefb32480a.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-LightItalic.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-Regular.ttf-9ee76e433c7ac6bc9a22fd30b30dc5b7.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-Regular.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-Thin.ttf-39c38999864e0295453dcdbf796bcd80.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-Thin.ttf.import
+	savepack: step 17: Storing File: res://.godot/imported/Lato-ThinItalic.ttf-83e436fe4a4fc47ca3137056f4956639.fontdata
+	savepack: step 17: Storing File: res://assets/font/Lato/Lato-ThinItalic.ttf.import
+	savepack: step 17: Storing File: res://assets/font/Lato/OFL.txt
+	savepack: step 18: Storing File: res://.godot/imported/NotoColorEmoji.ttf-6a7142c8029b20129c4701cc55592178.fontdata
+	savepack: step 18: Storing File: res://assets/font/NotoColorEmoji.ttf.import
+	savepack: step 18: Storing File: res://.godot/imported/NotoSansJP-Medium.otf-b0fd26c05fdb2fd395913af253acb268.fontdata
+	savepack: step 18: Storing File: res://assets/font/Noto_Sans_JP/NotoSansJP-Medium.otf.import
+	savepack: step 18: Storing File: res://assets/font/Noto_Sans_JP/OFL.txt
+	savepack: step 18: Storing File: res://.godot/imported/Black-Italic.ttf-96c239b47e4fed363672fa393b854c6c.fontdata
+	savepack: step 18: Storing File: res://assets/font/Roboto/Black-Italic.ttf.import
+	savepack: step 18: Storing File: res://.godot/imported/Black.ttf-f402b9c7cd1622af7fa67605e46fb5a9.fontdata
+	savepack: step 18: Storing File: res://assets/font/Roboto/Black.ttf.import
+	savepack: step 18: Storing File: res://.godot/imported/Bold-Italic.ttf-957f27661d58c81228336cdc7914e5c0.fontdata
+	savepack: step 18: Storing File: res://assets/font/Roboto/Bold-Italic.ttf.import
+	savepack: step 18: Storing File: res://.godot/imported/Bold.ttf-0c2a1df30ecbf1188f8d94126683b257.fontdata
+	savepack: step 18: Storing File: res://assets/font/Roboto/Bold.ttf.import
+	savepack: step 19: Storing File: res://.godot/imported/Italic.ttf-cd04228daef7e1e21584664665be9388.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Italic.ttf.import
+	savepack: step 19: Storing File: res://assets/font/Roboto/LICENSE.txt
+	savepack: step 19: Storing File: res://.godot/imported/Light-Italic.ttf-6f0c448e862e8b4bf7b4d52ff84685d3.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Light-Italic.ttf.import
+	savepack: step 19: Storing File: res://.godot/imported/Light.ttf-1ff9f0830849ccff0912f7486d248b38.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Light.ttf.import
+	savepack: step 19: Storing File: res://.godot/imported/Medium-Italic.ttf-aabbf672603082b2de5ec377f243f8fd.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Medium-Italic.ttf.import
+	savepack: step 19: Storing File: res://.godot/imported/Medium.ttf-85d0412809d28f6d371d5beb104871b7.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Medium.ttf.import
+	savepack: step 19: Storing File: res://.godot/imported/Regular.ttf-d4f71916a02a75a86f115b3be9390dc3.fontdata
+	savepack: step 19: Storing File: res://assets/font/Roboto/Regular.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Thin-Italic.ttf-d4319f43d69028350c719d8f506479c8.fontdata
+	savepack: step 20: Storing File: res://assets/font/Roboto/Thin-Italic.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Thin.ttf-e4d14dcc6b0d4307b970b711ab7a9242.fontdata
+	savepack: step 20: Storing File: res://assets/font/Roboto/Thin.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Bold.ttf-ce8cecce3cf323d28f95b1b34dc2450a.fontdata
+	savepack: step 20: Storing File: res://assets/font/UbuntuMono/Bold.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Bold_Italic.ttf-a5b3d9142de9a7489d75d8b26de6bf18.fontdata
+	savepack: step 20: Storing File: res://assets/font/UbuntuMono/Bold_Italic.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Italic.ttf-74072b1269f366a7d2c20c0f3ad6cb7e.fontdata
+	savepack: step 20: Storing File: res://assets/font/UbuntuMono/Italic.ttf.import
+	savepack: step 20: Storing File: res://.godot/imported/Regular.ttf-5ec091ecc8eef77363ccd3db9d9df2a8.fontdata
+	savepack: step 20: Storing File: res://assets/font/UbuntuMono/Regular.ttf.import
+	savepack: step 21: Storing File: res://.import/fnt_comicsans.png-5ec26cf623810d4a4c6e68dd7d7f78a9.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_comicsans.png.import
+	savepack: step 21: Storing File: res://.import/fnt_dotumche.png-465c79e02064d5e2e240998ce83dc8d8.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_dotumche.png.import
+	savepack: step 21: Storing File: res://.import/fnt_main.png-157c85508082ff6e6033005c2178e7f5.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_main.png.import
+	savepack: step 21: Storing File: res://.import/fnt_mainbig.png-59cc3d43e8d83886bd45e2d3c21a69e4.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_mainbig.png.import
+	savepack: step 21: Storing File: res://.import/fnt_small.png-b616708bd3c794b4a5c76e73da76d38f.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_small.png.import
+	savepack: step 21: Storing File: res://.import/fnt_tinynoelle.png-1b67350367632c3d86b7b158320da0dd.stex
+	savepack: step 21: Storing File: res://assets/font/bitmap/fnt_tinynoelle.png.import
+	savepack: step 21: Storing File: res://assets/font/console.tres
+	savepack: step 22: Storing File: res://.godot/imported/crypt.ttf-83e7243c6f9e27cc2143209b4d820bb4.fontdata
+	savepack: step 22: Storing File: res://assets/font/crypt.ttf.import
+	savepack: step 22: Storing File: res://assets/font/debug.tres
+	savepack: step 22: Storing File: res://assets/font/debug2.tres
+	savepack: step 22: Storing File: res://assets/font/main.tres
+	savepack: step 22: Storing File: res://.godot/imported/main.ttf-116ff3c4eb56e3edbf187a63103a672e.fontdata
+	savepack: step 22: Storing File: res://assets/font/main.ttf.import
+	savepack: step 22: Storing File: res://.import/approach.svg-315f169122271c0dd3d0c4b0bcaf20ab.s3tc.stex
+	savepack: step 22: Storing File: res://assets/images/approach.svg.import
+	savepack: step 22: Storing File: res://.import/icon.png-29103d28d10c95ea8b4bc51a2d70e8db.stex
+	savepack: step 22: Storing File: res://assets/images/branding/icon.png.import
+	savepack: step 23: Storing File: res://.import/icon.svg-a566acdfa255516260691384a755b52d.s3tc.stex
+	savepack: step 23: Storing File: res://assets/images/branding/icon.svg.import
+	savepack: step 23: Storing File: res://.import/logo.png-51e5047df242d51d76015b7ce520fd5b.stex
+	savepack: step 23: Storing File: res://assets/images/branding/logo.png.import
+	savepack: step 23: Storing File: res://.import/splash.png-0ab8c31946dbce6d233d4b62cca02c84.stex
+	savepack: step 23: Storing File: res://assets/images/branding/splash.png.import
+	savepack: step 23: Storing File: res://.import/sspicon.png-c04cee2503648de5722b7d85e12d11fb.stex
+	savepack: step 23: Storing File: res://assets/images/branding/sspicon.png.import
+	savepack: step 23: Storing File: res://.import/circle.png-30101498b126f7d9c3ed0a3f671975cd.s3tc.stex
+	savepack: step 23: Storing File: res://assets/images/cursors/circle.png.import
+	savepack: step 23: Storing File: res://.import/error.jpg-f39bb2fbdf586fab2e63dffe456bfdfe.s3tc.stex
+	savepack: step 23: Storing File: res://assets/images/error.jpg.import
+	savepack: step 23: Storing File: res://.import/error2.jpg-8d540ffc0b1307beacd861761279b7cb.stex
+	savepack: step 23: Storing File: res://assets/images/error2.jpg.import
+	savepack: step 24: Storing File: res://.import/grid_inner.png-75789accd46b432efb896febdfee7305.s3tc.stex
+	savepack: step 24: Storing File: res://assets/images/grid_inner.png.import
+	savepack: step 24: Storing File: res://.import/grid_outer.png-f4c8cab69e18562aa33960a360e387d6.s3tc.stex
+	savepack: step 24: Storing File: res://assets/images/grid_outer.png.import
+	savepack: step 24: Storing File: res://.import/autoplayer.png-03029163f3ccad9ef634716730015ac2.stex
+	savepack: step 24: Storing File: res://assets/images/modifiers/128/autoplayer.png.import
+	savepack: step 24: Storing File: res://.import/replaying.png-f5eb69ff728a6e92c9fe871a35a801ef.stex
+	savepack: step 24: Storing File: res://assets/images/modifiers/128/replaying.png.import
+	savepack: step 24: Storing File: res://.import/speed_m.png-6ec8ce5dc4a32d7ebd28266c7496d170.stex
+	savepack: step 24: Storing File: res://assets/images/modifiers/128/speed_m.png.import
+	savepack: step 24: Storing File: res://.import/speed_m_colored.png-ec4c01547f96557e76cfc5c361a3f565.stex
+	savepack: step 24: Storing File: res://assets/images/modifiers/128/speed_m_colored.png.import
+	savepack: step 24: Storing File: res://.import/speed_m_dark.png-b73e36bac28fbb4ff7158ca3fd406e8c.stex
+	savepack: step 24: Storing File: res://assets/images/modifiers/128/speed_m_dark.png.import
+	savepack: step 25: Storing File: res://.import/speed_mm.png-50f85a8917b3095ef2747850297f19e2.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mm.png.import
+	savepack: step 25: Storing File: res://.import/speed_mm_colored.png-4b5bb15b5813c51c700e3c1c70fccb6a.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mm_colored.png.import
+	savepack: step 25: Storing File: res://.import/speed_mm_dark.png-9d6da3985894e2112dcfd4ecb5098442.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mm_dark.png.import
+	savepack: step 25: Storing File: res://.import/speed_mmm.png-d5b2b61b9de493b649d518909233ad3e.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mmm.png.import
+	savepack: step 25: Storing File: res://.import/speed_mmm_colored.png-ecec62cbcf13c45cf2cd3335538a6f2a.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mmm_colored.png.import
+	savepack: step 25: Storing File: res://.import/speed_mmm_dark.png-51e70864a572748e84f3a24cef7381ba.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_mmm_dark.png.import
+	savepack: step 25: Storing File: res://.import/speed_p.png-e6601798d53298675581ac77aa3b3acc.stex
+	savepack: step 25: Storing File: res://assets/images/modifiers/128/speed_p.png.import
+	savepack: step 26: Storing File: res://.import/speed_p_colored.png-5757135d597269eb76e8332e93bf6b82.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_p_colored.png.import
+	savepack: step 26: Storing File: res://.import/speed_p_dark.png-e19332c906e9570e03870c1021bafae8.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_p_dark.png.import
+	savepack: step 26: Storing File: res://.import/speed_pp.png-c98fe2d9983d968ea78eab8f0b7c29e4.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_pp.png.import
+	savepack: step 26: Storing File: res://.import/speed_pp_colored.png-aabcfb1e820d94ec1ae0b4882e43801b.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_pp_colored.png.import
+	savepack: step 26: Storing File: res://.import/speed_pp_dark.png-7f60fde9c81d73c3dafcc21290d9671f.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_pp_dark.png.import
+	savepack: step 26: Storing File: res://.import/speed_ppp.png-1670955f7feed7fb5ff283a298d40856.stex
+	savepack: step 26: Storing File: res://assets/images/modifiers/128/speed_ppp.png.import
+	savepack: step 27: Storing File: res://.import/speed_ppp_colored.png-41a8a2d0d46a5a313d633afb529e1258.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/128/speed_ppp_colored.png.import
+	savepack: step 27: Storing File: res://.import/speed_ppp_dark.png-9ddd188186b17a4393636ca30fd8cfff.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/128/speed_ppp_dark.png.import
+	savepack: step 27: Storing File: res://.import/speed_pppp.png-3332648f6a92050038083754c0fd3fe0.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/128/speed_pppp.png.import
+	savepack: step 27: Storing File: res://.import/speed_pppp_colored.png-cc280d279468b433416fc93c8b30d3ad.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/128/speed_pppp_colored.png.import
+	savepack: step 27: Storing File: res://.import/speed_pppp_dark.png-a9e58123fc51e3991bca54a29808c061.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/128/speed_pppp_dark.png.import
+	savepack: step 27: Storing File: res://.import/autoplayer.png-c95027e160ba5de81349c15221ed6536.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/32/autoplayer.png.import
+	savepack: step 27: Storing File: res://.import/replaying.png-11309de5f414256c36fefe680b262e25.stex
+	savepack: step 27: Storing File: res://assets/images/modifiers/32/replaying.png.import
+	savepack: step 28: Storing File: res://.import/speed_m.png-c4741c8ae4b4da06e7c5840d828ad805.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_m.png.import
+	savepack: step 28: Storing File: res://.import/speed_m_colored.png-cdb251aebcc9f3629e0f048f16ae7606.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_m_colored.png.import
+	savepack: step 28: Storing File: res://.import/speed_m_dark.png-b9e0a60a1fe27606785ff2884e2b80d8.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_m_dark.png.import
+	savepack: step 28: Storing File: res://.import/speed_mm.png-285ce61382c6e8226e6beaf9bc465940.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_mm.png.import
+	savepack: step 28: Storing File: res://.import/speed_mm_colored.png-cb4a44e46f7e953fe2a601dc1c4bb0f5.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_mm_colored.png.import
+	savepack: step 28: Storing File: res://.import/speed_mm_dark.png-a86a27ea5eb5fa4077ceab6341cbf205.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_mm_dark.png.import
+	savepack: step 28: Storing File: res://.import/speed_mmm.png-d9a16ccb9b0ec469da7c5525dd5cbdf9.stex
+	savepack: step 28: Storing File: res://assets/images/modifiers/32/speed_mmm.png.import
+	savepack: step 29: Storing File: res://.import/speed_mmm_colored.png-cc397dad490a51821d9bc592b99810a0.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_mmm_colored.png.import
+	savepack: step 29: Storing File: res://.import/speed_mmm_dark.png-8f0158b18b7ec5e63307e54865f15d73.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_mmm_dark.png.import
+	savepack: step 29: Storing File: res://.import/speed_p.png-e82da6c193184eec9a6b1896df0c5cee.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_p.png.import
+	savepack: step 29: Storing File: res://.import/speed_p_colored.png-17f6c9a0e318dd7960a8a8f72fe5d106.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_p_colored.png.import
+	savepack: step 29: Storing File: res://.import/speed_p_dark.png-853d10ca31a51c3430945078dc9ebe95.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_p_dark.png.import
+	savepack: step 29: Storing File: res://.import/speed_pp.png-57498635b954a41c17971cbd046eb050.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_pp.png.import
+	savepack: step 29: Storing File: res://.import/speed_pp_colored.png-0ae5f188b7c7b7aeee66587bd4240761.stex
+	savepack: step 29: Storing File: res://assets/images/modifiers/32/speed_pp_colored.png.import
+	savepack: step 30: Storing File: res://.import/speed_pp_dark.png-8615842ba8bcf7c148ef863aba540d13.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_pp_dark.png.import
+	savepack: step 30: Storing File: res://.import/speed_ppp.png-2745cd4ffe44a58ba3b9fce4155cc466.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_ppp.png.import
+	savepack: step 30: Storing File: res://.import/speed_ppp_colored.png-65051414384270d19e559a76a76b01d0.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_ppp_colored.png.import
+	savepack: step 30: Storing File: res://.import/speed_ppp_dark.png-248babeb00ad7bde6432741f494e6b40.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_ppp_dark.png.import
+	savepack: step 30: Storing File: res://.import/speed_pppp.png-92ae660ab35a7a7e77f0f05aa123c681.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_pppp.png.import
+	savepack: step 30: Storing File: res://.import/speed_pppp_colored.png-ec1dc165733316b0892943bc96547433.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_pppp_colored.png.import
+	savepack: step 30: Storing File: res://.import/speed_pppp_dark.png-750287737fabcf8649c35c51759f31b3.stex
+	savepack: step 30: Storing File: res://assets/images/modifiers/32/speed_pppp_dark.png.import
+	savepack: step 31: Storing File: res://.import/autoplayer.png-3996ff5bb960bc1cd2c580d3b4ac59d6.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/autoplayer.png.import
+	savepack: step 31: Storing File: res://.import/replaying.png-529bf4fd395ae0ec2b1e0e3bc91a4a0d.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/replaying.png.import
+	savepack: step 31: Storing File: res://.import/speed_m.png-92efae15434632cc9d33b453570c91b5.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/speed_m.png.import
+	savepack: step 31: Storing File: res://.import/speed_m_colored.png-68b3826f73555c9bddb4b9e381bfe321.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/speed_m_colored.png.import
+	savepack: step 31: Storing File: res://.import/speed_m_dark.png-5d044d7ab3290468c3dfae95096b132a.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/speed_m_dark.png.import
+	savepack: step 31: Storing File: res://.import/speed_mm.png-a6369c1ef447806d83ca1410a87b114d.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/speed_mm.png.import
+	savepack: step 31: Storing File: res://.import/speed_mm_colored.png-0a24e8e9e478c17fac800a645e248f57.stex
+	savepack: step 31: Storing File: res://assets/images/modifiers/512/speed_mm_colored.png.import
+	savepack: step 32: Storing File: res://.import/speed_mm_dark.png-558770480df6b5acc87e5f52c62c2c99.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_mm_dark.png.import
+	savepack: step 32: Storing File: res://.import/speed_mmm.png-93c51c333f78f38887e28343145a1b38.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_mmm.png.import
+	savepack: step 32: Storing File: res://.import/speed_mmm_colored.png-745f817685df0a8e7c278ae38b92451c.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_mmm_colored.png.import
+	savepack: step 32: Storing File: res://.import/speed_mmm_dark.png-33e24c8afec4e5a009d69434f9d6feae.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_mmm_dark.png.import
+	savepack: step 32: Storing File: res://.import/speed_p.png-1a823ea0b68eb782205b3f6ca80abc25.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_p.png.import
+	savepack: step 32: Storing File: res://.import/speed_p_colored.png-2dd2f4906b1420030100079bdc24d128.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_p_colored.png.import
+	savepack: step 32: Storing File: res://.import/speed_p_dark.png-e2920add0eb10f265bb2c87b42436406.stex
+	savepack: step 32: Storing File: res://assets/images/modifiers/512/speed_p_dark.png.import
+	savepack: step 33: Storing File: res://.import/speed_pp.png-84f1fe30028dd3a00f8a4fbce8af5b5b.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_pp.png.import
+	savepack: step 33: Storing File: res://.import/speed_pp_colored.png-18f6f0d581489114094584bad64643c2.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_pp_colored.png.import
+	savepack: step 33: Storing File: res://.import/speed_pp_dark.png-3f5d7b13033f997289796e2ff8e7e557.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_pp_dark.png.import
+	savepack: step 33: Storing File: res://.import/speed_ppp.png-4da47b0e2c060bff2e3092986a7f9178.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_ppp.png.import
+	savepack: step 33: Storing File: res://.import/speed_ppp_colored.png-853741786472891b4f74e5539b14930e.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_ppp_colored.png.import
+	savepack: step 33: Storing File: res://.import/speed_ppp_dark.png-d0ea08392b33eb3cf7b7753d891fc65d.stex
+	savepack: step 33: Storing File: res://assets/images/modifiers/512/speed_ppp_dark.png.import
+	savepack: step 34: Storing File: res://.import/speed_pppp.png-ac973ae3ebb185a9d94008c32a933da4.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/512/speed_pppp.png.import
+	savepack: step 34: Storing File: res://.import/speed_pppp_colored.png-3ede12513c7b098f31797ece99b472d0.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/512/speed_pppp_colored.png.import
+	savepack: step 34: Storing File: res://.import/speed_pppp_dark.png-712ea771639308b94aa93e75658b1a7a.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/512/speed_pppp_dark.png.import
+	savepack: step 34: Storing File: res://.import/autoplayer.png-0f42e74339afb56231a1704026e7cf31.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/64/autoplayer.png.import
+	savepack: step 34: Storing File: res://.import/replaying.png-31cd6633c1e3b8f25d8a86ecf0019f57.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/64/replaying.png.import
+	savepack: step 34: Storing File: res://.import/speed_m.png-1321e3f8e652121395a2514a9cf25858.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/64/speed_m.png.import
+	savepack: step 34: Storing File: res://.import/speed_m_colored.png-50522127f8e8d8f4e9b683124b9f5ea0.stex
+	savepack: step 34: Storing File: res://assets/images/modifiers/64/speed_m_colored.png.import
+	savepack: step 35: Storing File: res://.import/speed_m_dark.png-dbe0aeb25c634252791eef4f4969d879.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_m_dark.png.import
+	savepack: step 35: Storing File: res://.import/speed_mm.png-b09b435864e0ae98a56055025a6664a3.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mm.png.import
+	savepack: step 35: Storing File: res://.import/speed_mm_colored.png-f9f32c07694996c46cb93047fc802944.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mm_colored.png.import
+	savepack: step 35: Storing File: res://.import/speed_mm_dark.png-6778c41733871129b0ac0ead15125c2c.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mm_dark.png.import
+	savepack: step 35: Storing File: res://.import/speed_mmm.png-0e0bf44bea5fa554023e1048a9e1e9de.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mmm.png.import
+	savepack: step 35: Storing File: res://.import/speed_mmm_colored.png-a097c6db82a45c12a2f019ea52f49a70.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mmm_colored.png.import
+	savepack: step 35: Storing File: res://.import/speed_mmm_dark.png-6772a6308e6b2dfe00afd0b20fe7e80a.stex
+	savepack: step 35: Storing File: res://assets/images/modifiers/64/speed_mmm_dark.png.import
+	savepack: step 36: Storing File: res://.import/speed_p.png-ab96747e6c3ec3c0e6f4103fbe1ca82b.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_p.png.import
+	savepack: step 36: Storing File: res://.import/speed_p_colored.png-1f79e1ddb6ec0563c34c1bf5edb1a691.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_p_colored.png.import
+	savepack: step 36: Storing File: res://.import/speed_p_dark.png-90021bab637f07089959d8c2c053779b.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_p_dark.png.import
+	savepack: step 36: Storing File: res://.import/speed_pp.png-0c2a9b5bb92ab2df051ac14cc4f85a52.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_pp.png.import
+	savepack: step 36: Storing File: res://.import/speed_pp_colored.png-ecc55c651f118b1ace20be84397aa524.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_pp_colored.png.import
+	savepack: step 36: Storing File: res://.import/speed_pp_dark.png-3d7045f4af71abeae6ef17cfdf4c1c01.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_pp_dark.png.import
+	savepack: step 36: Storing File: res://.import/speed_ppp.png-f333897277bc10db06c87dd64b50c84d.stex
+	savepack: step 36: Storing File: res://assets/images/modifiers/64/speed_ppp.png.import
+	savepack: step 37: Storing File: res://.import/speed_ppp_colored.png-5a03c6129213cf1ece23320f18ad046b.stex
+	savepack: step 37: Storing File: res://assets/images/modifiers/64/speed_ppp_colored.png.import
+	savepack: step 37: Storing File: res://.import/speed_ppp_dark.png-8839057f09bb1ab7c116b44ab2eb34f9.stex
+	savepack: step 37: Storing File: res://assets/images/modifiers/64/speed_ppp_dark.png.import
+	savepack: step 37: Storing File: res://.import/speed_pppp.png-91ddaee6940b8a9dff214a0c8eb78591.stex
+	savepack: step 37: Storing File: res://assets/images/modifiers/64/speed_pppp.png.import
+	savepack: step 37: Storing File: res://.import/speed_pppp_colored.png-29a8238e12ffb5714aa808fd59d3d763.stex
+	savepack: step 37: Storing File: res://assets/images/modifiers/64/speed_pppp_colored.png.import
+	savepack: step 37: Storing File: res://.import/speed_pppp_dark.png-ac3eee41d74826b94ff7c00f1b039994.stex
+	savepack: step 37: Storing File: res://assets/images/modifiers/64/speed_pppp_dark.png.import
+	savepack: step 37: Storing File: res://.import/spawn_effect.png-8fc9936e82d6cb99ab2796af8d99d52c.s3tc.stex
+	savepack: step 37: Storing File: res://assets/images/spawn_effect.png.import
+	savepack: step 37: Storing File: res://.import/tiles.png-c3fe1d4721f734f636a251f0f2c55fe6.stex
+	savepack: step 37: Storing File: res://assets/images/tiles.png.import
+	savepack: step 38: Storing File: res://.import/transparent.png-bec49ac23406a6370a24d83d6eaf93fb.stex
+	savepack: step 38: Storing File: res://assets/images/transparent.png.import
+	savepack: step 38: Storing File: res://.import/add_icon.png-72494a0906291981dd189efc3b083d7f.stex
+	savepack: step 38: Storing File: res://assets/images/ui/add_icon.png.import
+	savepack: step 38: Storing File: res://.import/application-archive.png-0cd7e29105dfd83bbe77b77c0af15e11.stex
+	savepack: step 38: Storing File: res://assets/images/ui/application-archive.png.import
+	savepack: step 38: Storing File: res://.import/application-software.png-26410eaa8e564db15da20a10f5a738fc.stex
+	savepack: step 38: Storing File: res://assets/images/ui/application-software.png.import
+	savepack: step 38: Storing File: res://.import/arcw.png-14c33e059d7f8cddbad592e4c0f0fdc0.stex
+	savepack: step 38: Storing File: res://assets/images/ui/arcw.png.import
+	savepack: step 38: Storing File: res://.import/arrow_down.png-33307a3fc7edca949bddd26bcc73d6f1.stex
+	savepack: step 38: Storing File: res://assets/images/ui/arrow_down.png.import
+	savepack: step 38: Storing File: res://.import/arrow_down_white.png-40f1ac3d95dc6ac170bdf457dd451bf6.stex
+	savepack: step 38: Storing File: res://assets/images/ui/arrow_down_white.png.import
+	savepack: step 39: Storing File: res://.import/arrow_up.png-50859121735fb0fa7be450d146670718.stex
+	savepack: step 39: Storing File: res://assets/images/ui/arrow_up.png.import
+	savepack: step 39: Storing File: res://.import/arrow_up_white.png-fae3dae3174b13030aa03b55dd4e1a3f.stex
+	savepack: step 39: Storing File: res://assets/images/ui/arrow_up_white.png.import
+	savepack: step 39: Storing File: res://assets/images/ui/bedrock.webm
+	savepack: step 39: Storing File: res://.import/blank.png-f7e4b99a4954bcf3c547b935acfda093.stex
+	savepack: step 39: Storing File: res://assets/images/ui/blank.png.import
+	savepack: step 39: Storing File: res://.import/cloud_32.png-a53b75b83b64ba1c54dd943c7fcd2611.stex
+	savepack: step 39: Storing File: res://assets/images/ui/cloud_32.png.import
+	savepack: step 39: Storing File: res://.import/command_line_error.png-d8d929a180ad585ef508d77a74a5fce8.stex
+	savepack: step 39: Storing File: res://assets/images/ui/command_line_error.png.import
+	savepack: step 40: Storing File: res://assets/images/ui/dya.webm
+	savepack: step 40: Storing File: res://.import/favorite.png-00dd7628aca1e4e4626081a4fc5e52ae.stex
+	savepack: step 40: Storing File: res://assets/images/ui/favorite.png.import
+	savepack: step 40: Storing File: res://.import/favorite_border.png-1811e58f0924cca57836ffba83a8d08d.stex
+	savepack: step 40: Storing File: res://assets/images/ui/favorite_border.png.import
+	savepack: step 40: Storing File: res://.import/flashlight.png-a53fd6698235fde00e7c8bc0d6d1edc7.stex
+	savepack: step 40: Storing File: res://assets/images/ui/flashlight.png.import
+	savepack: step 40: Storing File: res://.import/flashlight.svg-5dee48fd89429bfde258dad7ce012723.stex
+	savepack: step 40: Storing File: res://assets/images/ui/flashlight.svg.import
+	savepack: step 40: Storing File: res://.import/home.png-2e2775273923affab7726a1cfb71ddd9.stex
+	savepack: step 40: Storing File: res://assets/images/ui/home.png.import
+	savepack: step 40: Storing File: res://.import/humor_funny.png-adeb8ef134d10591ff1697951fe72537.s3tc.stex
+	savepack: step 40: Storing File: res://assets/images/ui/humor_funny.png.import
+	savepack: step 41: Storing File: res://assets/images/ui/kermeet.webm
+	savepack: step 41: Storing File: res://.import/localization.png-e364bd067eb16e88cfc32abff2b7eab2.stex
+	savepack: step 41: Storing File: res://assets/images/ui/localization.png.import
+	savepack: step 41: Storing File: res://.import/menu_load_error.png-c8484f20ee7c29ececeaa0301a372aea.stex
+	savepack: step 41: Storing File: res://assets/images/ui/menu_load_error.png.import
+	savepack: step 41: Storing File: res://.import/old_menu.png-545523f60411eae1f19ddde8771c6394.stex
+	savepack: step 41: Storing File: res://assets/images/ui/old_menu.png.import
+	savepack: step 41: Storing File: res://.import/placeholder.jpg-e5937355112fcc4969d42486f65394bb.stex
+	savepack: step 41: Storing File: res://assets/images/ui/placeholder.jpg.import
+	savepack: step 41: Storing File: res://.import/placeholder_dark.jpg-80fe675eb861f761ad50dce9700ebd71.stex
+	savepack: step 41: Storing File: res://assets/images/ui/placeholder_dark.jpg.import
+	savepack: step 41: Storing File: res://.import/play_circle.png-d9e65b1143462b0fc4a40b326355a2c5.stex
+	savepack: step 41: Storing File: res://assets/images/ui/play_circle.png.import
+	savepack: step 42: Storing File: res://.import/potted_plant.png-95098b05a217d6c2e5eda8873e0f6bf4.stex
+	savepack: step 42: Storing File: res://assets/images/ui/potted_plant.png.import
+	savepack: step 42: Storing File: res://.import/quit_to_desktop.png-b2c7cab6214b845c111501a11d8d6252.stex
+	savepack: step 42: Storing File: res://assets/images/ui/quit_to_desktop.png.import
+	savepack: step 42: Storing File: res://.import/reset_to_default.png-e8d7c7141bdde72d583266509ff2b571.stex
+	savepack: step 42: Storing File: res://assets/images/ui/reset_to_default.png.import
+	savepack: step 42: Storing File: res://.import/reset_to_default_white.png-ecb7c7f8c528bbb0c0b31b689fc132d3.stex
+	savepack: step 42: Storing File: res://assets/images/ui/reset_to_default_white.png.import
+	savepack: step 42: Storing File: res://.import/settings.png-806cea256afce5ab70dee8b761ed850c.stex
+	savepack: step 42: Storing File: res://assets/images/ui/settings.png.import
+	savepack: step 42: Storing File: res://.import/settings_dark.png-ec69eae45503bc2a1c7c9e72536c44a1.stex
+	savepack: step 42: Storing File: res://assets/images/ui/settings_dark.png.import
+	savepack: step 42: Storing File: res://.import/settings_error.png-80d87fb7ee3a020c1b0413d7d584e25c.stex
+	savepack: step 42: Storing File: res://assets/images/ui/settings_error.png.import
+	savepack: step 43: Storing File: res://.import/song_load_error.png-578ac038d4e22cd0a3e64cb60c0d65a4.stex
+	savepack: step 43: Storing File: res://assets/images/ui/song_load_error.png.import
+	savepack: step 43: Storing File: res://.import/spin_gradient.png-c1920b16928ec738316995ff65d5f96f.stex
+	savepack: step 43: Storing File: res://assets/images/ui/spin_gradient.png.import
+	savepack: step 43: Storing File: res://.import/spinner_thick.png-842ae167b11c6657dc84619f33d04277.stex
+	savepack: step 43: Storing File: res://assets/images/ui/spinner_thick.png.import
+	savepack: step 43: Storing File: res://.import/spinner_thin.png-b1eca3170fc93db731d0ad2808c9a7f0.stex
+	savepack: step 43: Storing File: res://assets/images/ui/spinner_thin.png.import
+	savepack: step 43: Storing File: res://.import/streak_ring.png-55f0371702f41aaef088b467c344c270.stex
+	savepack: step 43: Storing File: res://assets/images/ui/streak_ring.png.import
+	savepack: step 43: Storing File: res://.import/text_file.png-a27cba97ddb516a630ecf1a2a962a02d.stex
+	savepack: step 43: Storing File: res://assets/images/ui/text_file.png.import
+	savepack: step 43: Storing File: res://.import/text_file.svg-814229704ba40f88697269b65e091f10.stex
+	savepack: step 43: Storing File: res://assets/images/ui/text_file.svg.import
+	savepack: step 44: Storing File: res://.import/user_folder_error.png-a17ff989458afc85d7487b2830303b75.stex
+	savepack: step 44: Storing File: res://assets/images/ui/user_folder_error.png.import
+	savepack: step 44: Storing File: res://.import/Happy.obj-0968d90dec85afaa48f43f7b4fc0878d.mesh
+	savepack: step 44: Storing File: res://assets/meshes/Happy.obj.import
+	savepack: step 44: Storing File: res://.import/LowCube.obj-0e3310089d1f013a78e6f88a24dd5676.mesh
+	savepack: step 44: Storing File: res://assets/meshes/LowCube.obj.import
+	savepack: step 44: Storing File: res://assets/meshes/Material_46.material
+	savepack: step 44: Storing File: res://assets/notefx/miss/miss.gdc
+	savepack: step 44: Storing File: res://.import/miss.png-73c30db52a3833124ae3dac0bfbf2c79.s3tc.stex
+	savepack: step 44: Storing File: res://assets/notefx/miss/miss.png.import
+	savepack: step 44: Storing File: res://assets/notefx/miss/miss.tscn
+	savepack: step 45: Storing File: res://assets/notefx/ripple/ripple.gdc
+	savepack: step 45: Storing File: res://.import/ripple.png-8e67ee8d6ac6b5a93cc75d22d404158e.s3tc.stex
+	savepack: step 45: Storing File: res://assets/notefx/ripple/ripple.png.import
+	savepack: step 45: Storing File: res://assets/notefx/ripple/ripple.tscn
+	savepack: step 45: Storing File: res://assets/notefx/score/score.gdc
+	savepack: step 45: Storing File: res://assets/notefx/score/score.tscn
+	savepack: step 45: Storing File: res://.import/shard.png-48cf5fcab78fe456362f86dc699a1817.s3tc.stex
+	savepack: step 45: Storing File: res://assets/notefx/shards/shard.png.import
+	savepack: step 46: Storing File: res://assets/notefx/shards/shards.gdc
+	savepack: step 46: Storing File: res://assets/notefx/shards/shards.tscn
+	savepack: step 46: Storing File: res://.import/beep.wav-b2e5e8d3174d132e5bedbecf4546ff11.sample
+	savepack: step 46: Storing File: res://assets/sfx/beep.wav.import
+	savepack: step 46: Storing File: res://.import/button-16.wav-f7d1973e135c2be7fd12977fb6aef082.sample
+	savepack: step 46: Storing File: res://assets/sfx/button-16.wav.import
+	savepack: step 46: Storing File: res://.import/fail.wav-4ad9d137b9d821dc0b80a8a466a2b194.sample
+	savepack: step 46: Storing File: res://assets/sfx/fail.wav.import
+	savepack: step 46: Storing File: res://.import/hit.wav-05253ad92e646c999917577a1dc2124f.sample
+	savepack: step 46: Storing File: res://assets/sfx/hit.wav.import
+	savepack: step 46: Storing File: res://.import/hit_old.wav-db1a900753c256888c7a808d8a6dc810.sample
+	savepack: step 46: Storing File: res://assets/sfx/hit_old.wav.import
+	savepack: step 47: Storing File: res://.import/menu_full.mp3-2b1671e677b1c2e94817daea330be0d0.mp3str
+	savepack: step 47: Storing File: res://assets/sfx/menu_full.mp3.import
+	savepack: step 47: Storing File: res://.import/miss.wav-00e797a0ebd031105bc32b05316d3648.sample
+	savepack: step 47: Storing File: res://assets/sfx/miss.wav.import
+	savepack: step 47: Storing File: res://.import/OLDmenu_loop.ogg-223d4cf475b8c36cbb6bf4bd0aec3e80.oggstr
+	savepack: step 47: Storing File: res://assets/sfx/music/OLDmenu_loop.ogg.import
+	savepack: step 47: Storing File: res://.import/cm.ogg-d1882cd008fdef3ef3263a512166f4be.oggstr
+	savepack: step 47: Storing File: res://assets/sfx/music/cm.ogg.import
+	savepack: step 47: Storing File: res://.import/error_loop.ogg-98fb88975d89288fd01ceea6aa9d7ad1.oggstr
+	savepack: step 47: Storing File: res://assets/sfx/music/error_loop.ogg.import
+	savepack: step 47: Storing File: res://.import/menu_loop.ogg-9442d829d4ccb85f498c226a47977957.oggstr
+	savepack: step 47: Storing File: res://assets/sfx/music/menu_loop.ogg.import
+	savepack: step 47: Storing File: res://.import/yay.mp3-d1937ad4e05cd53f4021c1ea799f2c07.mp3str
+	savepack: step 47: Storing File: res://assets/sfx/music/yay.mp3.import
+	savepack: step 48: Storing File: res://.import/new_best.wav-beb6c74a715eb19a0db3bfd3be497d9d.sample
+	savepack: step 48: Storing File: res://assets/sfx/new_best.wav.import
+	savepack: step 48: Storing File: res://.import/new_best_old.wav-c83c8f093ecf6e896242f3a9ca9349f5.sample
+	savepack: step 48: Storing File: res://assets/sfx/new_best_old.wav.import
+	savepack: step 48: Storing File: res://assets/shaders/VHS.shader
+	savepack: step 48: Storing File: res://assets/shaders/sun.gdshader
+	savepack: step 48: Storing File: res://assets/shaders/vertex_shader.gdshader
+	savepack: step 48: Storing File: res://assets/songs/BigShot.txt
+	savepack: step 48: Storing File: res://.import/Meganeko - Feral (osu! edit).mp3-eb737f9b97c72fd9e4c113828b1cd4e3.mp3str
+	savepack: step 48: Storing File: res://assets/songs/Meganeko - Feral (osu! edit).mp3.import
+	savepack: step 49: Storing File: res://.import/MeteoricImpact.mp3-8ff4e4a00d165619b58bc410569aeac8.mp3str
+	savepack: step 49: Storing File: res://assets/songs/MeteoricImpact.mp3.import
+	savepack: step 49: Storing File: res://assets/songs/MeteoricImpact.txt
+	savepack: step 49: Storing File: res://assets/songs/built_in_maps.sspmr
+	savepack: step 49: Storing File: res://assets/songs/meganeko - Feral.txt
+	savepack: step 49: Storing File: res://.import/sexmode.mp3-1bd73caa698fc1df935e698b1a1e42bd.mp3str
+	savepack: step 49: Storing File: res://assets/songs/sexmode.mp3.import
+	savepack: step 49: Storing File: res://.import/spamton_neo_mix_ex_wip.ogg-bd2eafac12e949ad0f0d553f11996c5b.oggstr
+	savepack: step 49: Storing File: res://assets/songs/spamton_neo_mix_ex_wip.ogg.import
+	savepack: step 49: Storing File: res://.import/baseplate.png-a9335e5979f3b3dfdafd131747ee9c61.stex
+	savepack: step 49: Storing File: res://assets/worlds/baseplate/baseplate.png.import
+	savepack: step 50: Storing File: res://assets/worlds/baseplate/baseplate.tscn
+	savepack: step 50: Storing File: res://assets/worlds/baseplate/baseplate_night.tscn
+	savepack: step 50: Storing File: res://.import/skybox.png-3facf0a0e149280186ee9c5b101d093e.stex
+	savepack: step 50: Storing File: res://assets/worlds/baseplate/skybox.png.import
+	savepack: step 50: Storing File: res://.import/studs.png-bd788036a97f6189717916f6a977930c.s3tc.stex
+	savepack: step 50: Storing File: res://assets/worlds/baseplate/studs.png.import
+	savepack: step 50: Storing File: res://assets/worlds/classic/classic.gdc
+	savepack: step 50: Storing File: res://.import/classic.png-e25f92e560c0068cc417f7ca1119d0aa.stex
+	savepack: step 50: Storing File: res://assets/worlds/classic/classic.png.import
+	savepack: step 50: Storing File: res://assets/worlds/classic/classic.tscn
+	savepack: step 51: Storing File: res://assets/worlds/cubic/cubic.gdc
+	savepack: step 51: Storing File: res://.import/cubic.png-d96d35567fe05acc27283c9a211364b4.stex
+	savepack: step 51: Storing File: res://assets/worlds/cubic/cubic.png.import
+	savepack: step 51: Storing File: res://assets/worlds/cubic/cubic.tscn
+	savepack: step 51: Storing File: res://assets/worlds/cubic/cubic_cube.gdc
+	savepack: step 51: Storing File: res://assets/worlds/custom/custom.gdc
+	savepack: step 51: Storing File: res://.import/custom.png-b437811f23398302e5e83ae1134137a2.stex
+	savepack: step 51: Storing File: res://assets/worlds/custom/custom.png.import
+	savepack: step 52: Storing File: res://assets/worlds/custom/custom.tscn
+	savepack: step 52: Storing File: res://assets/worlds/custom/custombg.gdc
+	savepack: step 52: Storing File: res://assets/worlds/custom/custombg.tscn
+	savepack: step 52: Storing File: res://assets/worlds/deep_space/deep_space.gdc
+	savepack: step 52: Storing File: res://.import/deep_space.png-e7e0e6f9ca1b628f07ea06c3b54b0126.stex
+	savepack: step 52: Storing File: res://assets/worlds/deep_space/deep_space.png.import
+	savepack: step 52: Storing File: res://assets/worlds/deep_space/deep_space.tscn
+	savepack: step 52: Storing File: res://assets/worlds/event_horizon/event_horizon.tscn
+	savepack: step 53: Storing File: res://.import/mk rr tour dosei.png-455b6f885a8de19aa1b5af63d93dd12d.stex
+	savepack: step 53: Storing File: res://assets/worlds/event_horizon/mk rr tour dosei.png.import
+	savepack: step 53: Storing File: res://.import/starmap.png-ae7e61dad9d692ef74f7a85881b8d098.stex
+	savepack: step 53: Storing File: res://assets/worlds/event_horizon/starmap.png.import
+	savepack: step 53: Storing File: res://.import/starmap_4k.png-11affd8687991515156703f967be8750.stex
+	savepack: step 53: Storing File: res://assets/worlds/event_horizon/starmap_4k.png.import
+	savepack: step 53: Storing File: res://assets/worlds/general/space.gdc
+	savepack: step 53: Storing File: res://.import/cube.obj-364435789aa462b68dffee8397bd933d.mesh
+	savepack: step 53: Storing File: res://assets/worlds/grid/cube.obj.import
+	savepack: step 53: Storing File: res://assets/worlds/grid/cube.tscn
+	savepack: step 53: Storing File: res://assets/worlds/grid/grid.gdc
+	savepack: step 54: Storing File: res://.import/grid.obj-07e7e20ab6f25556408594e62f963c97.mesh
+	savepack: step 54: Storing File: res://assets/worlds/grid/grid.obj.import
+	savepack: step 54: Storing File: res://assets/worlds/grid/grid.tscn
+	savepack: step 54: Storing File: res://assets/worlds/neon_tunnel/neon_tunnel.gdc
+	savepack: step 54: Storing File: res://.import/neon_tunnel.png-ca8d4b39edbd3c1869e06be357b393e4.stex
+	savepack: step 54: Storing File: res://assets/worlds/neon_tunnel/neon_tunnel.png.import
+	savepack: step 54: Storing File: res://assets/worlds/neon_tunnel/neon_tunnel.tscn
+	savepack: step 54: Storing File: res://assets/worlds/neon_tunnel/ring.gdc
+	savepack: step 54: Storing File: res://.import/ring.png-77ae938df42732b3d081048ee8f88c01.s3tc.stex
+	savepack: step 54: Storing File: res://assets/worlds/neon_tunnel/ring.png.import
+	savepack: step 55: Storing File: res://.import/space_ring.png-f18516d5a0c3061534527fe6ee1e9d3a.s3tc.stex
+	savepack: step 55: Storing File: res://assets/worlds/neon_tunnel/space_ring.png.import
+	savepack: step 55: Storing File: res://.import/space_ring_b.png-e5836931aa110ebfe22415cf819cec47.s3tc.stex
+	savepack: step 55: Storing File: res://assets/worlds/neon_tunnel/space_ring_b.png.import
+	savepack: step 55: Storing File: res://assets/worlds/neon_tunnel/space_tunnel.gdc
+	savepack: step 55: Storing File: res://.import/space_tunnel.png-de5452bf598697290db9b80a0556eee0.stex
+	savepack: step 55: Storing File: res://assets/worlds/neon_tunnel/space_tunnel.png.import
+	savepack: step 55: Storing File: res://assets/worlds/neon_tunnel/space_tunnel.tscn
+	savepack: step 55: Storing File: res://.import/pano.png-f906b7e0240bfb59555bd045e5d2dc17.stex
+	savepack: step 55: Storing File: res://assets/worlds/pano.png.import
+	savepack: step 55: Storing File: res://assets/worlds/reality_dismissed/reality_dismissed.gdc
+	savepack: step 56: Storing File: res://assets/worlds/reality_dismissed/reality_dismissed.tscn
+	savepack: step 56: Storing File: res://assets/worlds/reality_dismissed/reality_dismissed_dark.tscn
+	savepack: step 56: Storing File: res://assets/worlds/seethrough.gdc
+	savepack: step 56: Storing File: res://assets/worlds/seethrough.tscn
+	savepack: step 56: Storing File: res://assets/worlds/space/galaxy.tres
+	savepack: step 56: Storing File: res://.import/gradient.png-feeda1207ebed1c5eb57cb31ed604789.s3tc.stex
+	savepack: step 56: Storing File: res://assets/worlds/space/gradient.png.import
+	savepack: step 56: Storing File: res://.import/mk_rr_tour_dosei.png-085d598e89e12d2d07bc4a280ddd29f5.s3tc.stex
+	savepack: step 56: Storing File: res://assets/worlds/space/mk_rr_tour_dosei.png.import
+	savepack: step 57: Storing File: res://.import/mk_rr_tour_galaxy.png-fe2be99f49678d10c9032bf0ddb9b2e7.s3tc.stex
+	savepack: step 57: Storing File: res://assets/worlds/space/mk_rr_tour_galaxy.png.import
+	savepack: step 57: Storing File: res://.import/mk_rr_tour_sky.png-4f072a9886247b25e14d11cad37392e1.s3tc.stex
+	savepack: step 57: Storing File: res://assets/worlds/space/mk_rr_tour_sky.png.import
+	savepack: step 57: Storing File: res://.import/mk_rr_tour_stars.png-93ff76dde6d08b467c8817fd53a754aa.s3tc.stex
+	savepack: step 57: Storing File: res://assets/worlds/space/mk_rr_tour_stars.png.import
+	savepack: step 57: Storing File: res://.import/particle_area.obj-29e644825b791e3037b9cd757ebc7863.mesh
+	savepack: step 57: Storing File: res://assets/worlds/space/particle_area.obj.import
+	savepack: step 57: Storing File: res://.import/r_road2.png-2227f9c57f5aeb91065abe85d44e61ce.s3tc.stex
+	savepack: step 57: Storing File: res://assets/worlds/space/r_road2.png.import
+	savepack: step 57: Storing File: res://assets/worlds/space/rainbow_road.gdc
+	savepack: step 57: Storing File: res://.import/rainbow_road.png-fb16980bd37af68b943d101f35b662e8.stex
+	savepack: step 57: Storing File: res://assets/worlds/space/rainbow_road.png.import
+	savepack: step 58: Storing File: res://assets/worlds/space/rainbow_road.tscn
+	savepack: step 58: Storing File: res://.import/road_indirect.png-6f9d6e987342a05e209b1e79502c1ff5.s3tc.stex
+	savepack: step 58: Storing File: res://assets/worlds/space/road_indirect.png.import
+	savepack: step 58: Storing File: res://.import/road_normal.png-baf81e0efb065b363747207f5ba3fd3c.s3tc.stex
+	savepack: step 58: Storing File: res://assets/worlds/space/road_normal.png.import
+	savepack: step 58: Storing File: res://assets/worlds/space/sky.tres
+	savepack: step 58: Storing File: res://.import/star_bit.obj-b0f6bd8d77356e55a2f72c81374ed740.mesh
+	savepack: step 58: Storing File: res://assets/worlds/space/star_bit.obj.import
+	savepack: step 58: Storing File: res://assets/worlds/space/star_bit_material.tres
+	savepack: step 59: Storing File: res://assets/worlds/space/star_bit_mtl.tres
+	savepack: step 59: Storing File: res://.import/star_bit_tex.png-a84cc96c7e79ab162042c00cd2132886.s3tc.stex
+	savepack: step 59: Storing File: res://assets/worlds/space/star_bit_tex.png.import
+	savepack: step 59: Storing File: res://.import/vignette.svg-3e1672a27c28d318d55e08fcada29c8c.stex
+	savepack: step 59: Storing File: res://assets/worlds/space/vignette.svg.import
+	savepack: step 59: Storing File: res://.import/cover.png-0e19887e2e351312e0351fab2ff7bcbd.stex
+	savepack: step 59: Storing File: res://assets/worlds/tri_tunnel/cover.png.import
+	savepack: step 59: Storing File: res://assets/worlds/tri_tunnel/tri_tunnel.tscn
+	savepack: step 59: Storing File: res://assets/worlds/tri_tunnel/tunnel.gdc
+	savepack: step 59: Storing File: res://.import/tunnel.obj-d0798a1a61a1495c2b3a568aaa60fb85.mesh
+	savepack: step 59: Storing File: res://assets/worlds/tri_tunnel/tunnel.obj.import
+	savepack: step 60: Storing File: res://assets/worlds/vaporwave/scripts/time_setter.gdc
+	savepack: step 60: Storing File: res://.import/vaporwave.png-6e573d9728656130ea36278a39e03cfd.stex
+	savepack: step 60: Storing File: res://assets/worlds/vaporwave/vaporwave.png.import
+	savepack: step 60: Storing File: res://assets/worlds/vaporwave/vaporwave.tscn
+	savepack: step 60: Storing File: res://.import/void.png-b8731213ce18e379380e7edb2da70be1.stex
+	savepack: step 60: Storing File: res://assets/worlds/void/void.png.import
+	savepack: step 60: Storing File: res://assets/worlds/void/void.tscn
+	savepack: step 60: Storing File: res://default_bus_layout.tres
+	savepack: step 60: Storing File: res://default_env.tres
+	savepack: step 61: Storing File: res://dya.gdc
+	savepack: step 61: Storing File: res://dya.tscn
+	savepack: step 61: Storing File: res://galaxymesh.tres
+	savepack: step 61: Storing File: res://icon.ico
+	savepack: step 61: Storing File: res://localization/localization.csv.import
+	savepack: step 61: Storing File: res://localization/localization.de.translation
+	savepack: step 61: Storing File: res://localization/localization.en.translation
+	savepack: step 62: Storing File: res://localization/localization.es (lat).translation
+	savepack: step 62: Storing File: res://localization/localization.es.translation
+	savepack: step 62: Storing File: res://localization/localization.fr.translation
+	savepack: step 62: Storing File: res://localization/localization.it.translation
+	savepack: step 62: Storing File: res://localization/localization.ja.translation
+	savepack: step 62: Storing File: res://localization/localization.pl.translation
+	savepack: step 62: Storing File: res://prefabs/ARVRAvatar.tscn
+	savepack: step 63: Storing File: res://prefabs/Avatar.tscn
+	savepack: step 63: Storing File: res://prefabs/game/HUD.tscn
+	savepack: step 63: Storing File: res://prefabs/menu/confirm.tscn
+	savepack: step 63: Storing File: res://prefabs/menu/credits.tscn
+	savepack: step 63: Storing File: res://prefabs/menu/filesel.tscn
+	savepack: step 63: Storing File: res://prefabs/menu/notification_gui.tscn
+	savepack: step 63: Storing File: res://prefabs/menu/settings_page.tscn
+	savepack: step 64: Storing File: res://prefabs/menu/string.tscn
+	savepack: step 64: Storing File: res://scenes/Intro.tscn
+	savepack: step 64: Storing File: res://scenes/errors/DeleteSettingsFile.gdc
+	savepack: step 64: Storing File: res://scenes/errors/cmdline.gdc
+	savepack: step 64: Storing File: res://scenes/errors/cmdline.tscn
+	savepack: step 64: Storing File: res://scenes/errors/content.gdc
+	savepack: step 65: Storing File: res://scenes/errors/content.tscn
+	savepack: step 65: Storing File: res://scenes/errors/menuload.gdc
+	savepack: step 65: Storing File: res://scenes/errors/menuload.tscn
+	savepack: step 65: Storing File: res://.import/missing_critical_files.png-803f4b03873a97f20bb73b925d2a355b.stex
+	savepack: step 65: Storing File: res://scenes/errors/missing_critical_files.png.import
+	savepack: step 65: Storing File: res://.import/onboarding_load_error.png-667969514a5ba2ddee5631c1839dd4e7.stex
+	savepack: step 65: Storing File: res://scenes/errors/onboarding_load_error.png.import
+	savepack: step 65: Storing File: res://scenes/errors/onboardingload.gdc
+	savepack: step 65: Storing File: res://scenes/errors/onboardingload.tscn
+	savepack: step 66: Storing File: res://scenes/errors/settings.gdc
+	savepack: step 66: Storing File: res://scenes/errors/settings.tscn
+	savepack: step 66: Storing File: res://scenes/errors/songload.gdc
+	savepack: step 66: Storing File: res://scenes/errors/songload.tscn
+	savepack: step 66: Storing File: res://scenes/errors/userfolder.gdc
+	savepack: step 66: Storing File: res://scenes/errors/userfolder.tscn
+	savepack: step 66: Storing File: res://scenes/init.tscn
+	savepack: step 67: Storing File: res://scenes/loaders/contentmgrload.tscn
+	savepack: step 67: Storing File: res://scenes/loaders/menuload.tscn
+	savepack: step 67: Storing File: res://scenes/loaders/songload.tscn
+	savepack: step 67: Storing File: res://scenes/menu/AvatarEditor.tscn
+	savepack: step 67: Storing File: res://scenes/menu/contentmgr.tscn
+	savepack: step 67: Storing File: res://scenes/menu/language.tscn
+	savepack: step 67: Storing File: res://scenes/menu/menu2.tscn
+	savepack: step 68: Storing File: res://scenes/menu/oldmenu2.tscn
+	savepack: step 68: Storing File: res://scenes/menu/queue_pass.tscn
+	savepack: step 68: Storing File: res://scenes/menu/rhythiarewrite.tscn
+	savepack: step 68: Storing File: res://scenes/song.tscn
+	savepack: step 68: Storing File: res://scenes/test/tempaccessories.tscn
+	savepack: step 68: Storing File: res://scenes/test/tempshirts.tscn
+	savepack: step 68: Storing File: res://scenes/test/testenv.tscn
+	savepack: step 69: Storing File: res://scripts/Globals.gdc
+	savepack: step 69: Storing File: res://scripts/Intro.gdc
+	savepack: step 69: Storing File: res://scripts/LocalRatings.gdc
+	savepack: step 69: Storing File: res://scripts/Online.gdc
+	savepack: step 69: Storing File: res://scripts/Rhythia.gdc
+	savepack: step 69: Storing File: res://scripts/StarCalc.gdc
+	savepack: step 69: Storing File: res://scripts/StarScan.gdc
+	savepack: step 70: Storing File: res://scripts/StatusScan.gdc
+	savepack: step 70: Storing File: res://scripts/avatar/AvatarPointer.gdc
+	savepack: step 70: Storing File: res://scripts/avatar/shirt_animations.gdc
+	savepack: step 70: Storing File: res://scripts/content/Formats.gdc
+	savepack: step 70: Storing File: res://scripts/content/MapDataCache.gdc
+	savepack: step 70: Storing File: res://scripts/content/MapIndex.gdc
+	savepack: step 71: Storing File: res://scripts/content/Registry.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/BackgroundWorld.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/ColorSet.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/Note.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/NoteEffect.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/NoteMesh.gdc
+	savepack: step 71: Storing File: res://scripts/content/game/Replay.gdc
+	savepack: step 72: Storing File: res://scripts/content/game/Song.gdc
+	savepack: step 72: Storing File: res://scripts/content/resources/AudioLoader.gdc
+	savepack: step 72: Storing File: res://scripts/content/resources/ImageLoader.gdc
+	savepack: step 72: Storing File: res://scripts/content/resources/ObjParse.gdc
+	savepack: step 72: Storing File: res://scripts/content/resources/ResourceQueue.gdc
+	savepack: step 72: Storing File: res://scripts/content/resources/gdunzip.gdc
+	savepack: step 72: Storing File: res://scripts/cursordance/Bouncy.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Cursor.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Dance.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/DanceMover.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Directional.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Main.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Momentum.gdc
+	savepack: step 73: Storing File: res://scripts/cursordance/Simple.gdc
+	savepack: step 74: Storing File: res://scripts/cursordance/Stop.gdc
+	savepack: step 74: Storing File: res://scripts/cursordance/dancetest.gdc
+	savepack: step 74: Storing File: res://scripts/cursordance/dancetest.tscn
+	savepack: step 74: Storing File: res://scripts/cursordance/maingrid.tscn
+	savepack: step 74: Storing File: res://scripts/game/Camera.gdc
+	savepack: step 74: Storing File: res://scripts/game/CameraControl.gdc
+	savepack: step 74: Storing File: res://scripts/game/CircularProgress2.gdc
+	savepack: step 75: Storing File: res://scripts/game/Cursor.gdc
+	savepack: step 75: Storing File: res://scripts/game/CursorTrail.gdc
+	savepack: step 75: Storing File: res://scripts/game/FPS.gdc
+	savepack: step 75: Storing File: res://scripts/game/FaceNote.gdc
+	savepack: step 75: Storing File: res://scripts/game/FlashlightModifier.gdc
+	savepack: step 75: Storing File: res://scripts/game/Friend.gdc
+	savepack: step 75: Storing File: res://scripts/game/Game.gdc
+	savepack: step 76: Storing File: res://scripts/game/HUD.gdc
+	savepack: step 76: Storing File: res://scripts/game/MobileButtons.gdc
+	savepack: step 76: Storing File: res://scripts/game/NoteManager.gdc
+	savepack: step 76: Storing File: res://scripts/game/PauseHud.gdc
+	savepack: step 76: Storing File: res://scripts/game/SFXManager.gdc
+	savepack: step 76: Storing File: res://scripts/game/Spinner.gdc
+	savepack: step 77: Storing File: res://scripts/game/StreakProgress.gdc
+	savepack: step 77: Storing File: res://scripts/game/TextShake.gdc
+	savepack: step 77: Storing File: res://scripts/game/TrueComboHandler.gdc
+	savepack: step 77: Storing File: res://scripts/game/cam_handler.gdc
+	savepack: step 77: Storing File: res://scripts/game/camera_control_gui.gdc
+	savepack: step 77: Storing File: res://scripts/game/configDisp.gdc
+	savepack: step 77: Storing File: res://scripts/init.gdc
+	savepack: step 78: Storing File: res://scripts/loaders/contentmgrload.gdc
+	savepack: step 78: Storing File: res://scripts/loaders/menuload.gdc
+	savepack: step 78: Storing File: res://scripts/loaders/songload.gdc
+	savepack: step 78: Storing File: res://scripts/ui/ConfirmationPrompt2D.gdc
+	savepack: step 78: Storing File: res://scripts/ui/FileSelector.gdc
+	savepack: step 78: Storing File: res://scripts/ui/Notify2D.gdc
+	savepack: step 78: Storing File: res://scripts/ui/StringPrompt2D.gdc
+	savepack: step 79: Storing File: res://scripts/ui/avatarEditor/AccessoryList.gdc
+	savepack: step 79: Storing File: res://scripts/ui/avatarEditor/AddAccessory.gdc
+	savepack: step 79: Storing File: res://scripts/ui/avatarEditor/AvatarEditor.gdc
+	savepack: step 79: Storing File: res://scripts/ui/avatarEditor/AvatarEditorBack.gdc
+	savepack: step 79: Storing File: res://scripts/ui/cmgr/AddSong.gdc
+	savepack: step 79: Storing File: res://scripts/ui/cmgr/CMgrExit.gdc
+	savepack: step 79: Storing File: res://scripts/ui/cmgr/contentmgr.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/Sidebar.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/SongInfoScreen.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/StartOffset.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/buttons/AuthorSearch.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/buttons/DifficultySort.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/buttons/EndInfo.gdc
+	savepack: step 80: Storing File: res://scripts/ui/legacymenu/buttons/MapIncludeBroken.gdc
+	savepack: step 81: Storing File: res://scripts/ui/legacymenu/buttons/MapSearch.gdc
+	savepack: step 81: Storing File: res://scripts/ui/legacymenu/buttons/NameSort.gdc
+	savepack: step 81: Storing File: res://scripts/ui/legacymenu/buttons/RunMapButton.gdc
+	savepack: step 81: Storing File: res://scripts/ui/legacymenu/buttons/SearchOnline.gdc
+	savepack: step 81: Storing File: res://scripts/ui/legacymenu/buttons/diffSort.gdc
+	savepack: step 81: Storing File: res://scripts/ui/menu/AuthorSearch.gdc
+	savepack: step 81: Storing File: res://scripts/ui/menu/DownloadScreen.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/GradeSystem.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/ImageLoader.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/LatestTask.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/Leaderboard.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/MapBrowser.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/MenuMouse.gdc
+	savepack: step 82: Storing File: res://scripts/ui/menu/MenuStyle.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/ReplayImport.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/ReplayList.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/ResultsHolder.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/ScoreRow.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/SearchOnline.gdc
+	savepack: step 83: Storing File: res://scripts/ui/menu/Sidebar.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/SongInfoScreen.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/StarRow.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/StartOffset.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/UIStyle.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/VersionNumber.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/WarningBar.gdc
+	savepack: step 84: Storing File: res://scripts/ui/menu/buttons/CSpeedLabel.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/ContentMgrAddMap.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/Convert.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/DifficultySort.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/DownloadRewrite.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/EasyMode.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/EndInfo.gdc
+	savepack: step 85: Storing File: res://scripts/ui/menu/buttons/ExportTxt.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/Favorite.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/Ghost.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/HardMode.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/HpModel.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/MapActions.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/MapIcon.gdc
+	savepack: step 86: Storing File: res://scripts/ui/menu/buttons/MapIncludeBroken.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/MapSearch.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/MirrorX.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/MirrorY.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/ModChaos.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/ModEarthquake.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/ModFlashlight.gdc
+	savepack: step 87: Storing File: res://scripts/ui/menu/buttons/ModHardRock.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/NameSort.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/Nearsight.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/NoFail.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/PatreonCredits.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/PlayAutoSwitch.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/PlaySong.gdc
+	savepack: step 88: Storing File: res://scripts/ui/menu/buttons/Quit.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/RunMapButton.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/SetDifficulty.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/SpeedMod.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/SuddenDeath.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/VisualMode.gdc
+	savepack: step 89: Storing File: res://scripts/ui/menu/buttons/clipinput.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/buttons/diffSort.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/buttons/v2MapList.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/buttons/v3MapList.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/languagemenu.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/menu2.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/queue/QueueEndInfo.gdc
+	savepack: step 90: Storing File: res://scripts/ui/menu/queue/QueueSongInfo.gdc
+	savepack: step 91: Storing File: res://scripts/ui/menu/queue/queue_pass.gdc
+	savepack: step 91: Storing File: res://scripts/ui/menu/rainbow.gdc
+	savepack: step 91: Storing File: res://scripts/ui/settings/ApproachRate.gdc
+	savepack: step 91: Storing File: res://scripts/ui/settings/ArchiveConvert.gdc
+	savepack: step 91: Storing File: res://scripts/ui/settings/Bloom.gdc
+	savepack: step 91: Storing File: res://scripts/ui/settings/CameraPresets.gdc
+	savepack: step 91: Storing File: res://scripts/ui/settings/ColorPresets.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/ColorSet.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/CursorScale.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/CursorSpin.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/CursorTrailType.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/CustomSpeed.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/EdgeBuffer.gdc
+	savepack: step 92: Storing File: res://scripts/ui/settings/EnumDropdownMenu.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/FadeLength.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/Fullscreen.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/Glow.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/GridParallax.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/HitEffect.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/HitFOVAmplifier.gdc
+	savepack: step 93: Storing File: res://scripts/ui/settings/HitFOVDecay.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/HitFOVModes.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/HitWindow.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/InvertMouse.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/LockMouseResize.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/MissEffect.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/MusicOffset.gdc
+	savepack: step 94: Storing File: res://scripts/ui/settings/MusicVolumeSetter.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/NoteHitboxSize.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/NoteMesh.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/NoteOpacity.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/NoteScale.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/NoteSpin.gdc
+	savepack: step 95: Storing File: res://scripts/ui/settings/Parallax.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/Profiles.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/ReloadContent.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/RenderScale.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/ReplaceCustomFile.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/ReplayDir.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/ReplayIntro.gdc
+	savepack: step 96: Storing File: res://scripts/ui/settings/ReplayLimit.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/ReplayMode.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/SaveSettings.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/Sensitivity.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/SettingsCheckbox.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/SettingsColorPicker.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/SettingsGroup.gdc
+	savepack: step 97: Storing File: res://scripts/ui/settings/SettingsNumberBox.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/SpawnDist.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/TargetFPS.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/ToAvEditor.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/TrailDetail.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/TrailTime.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/UIParallax.gdc
+	savepack: step 98: Storing File: res://scripts/ui/settings/UpdateCheck.gdc
+	savepack: step 99: Storing File: res://scripts/ui/settings/UserDir.gdc
+	savepack: step 99: Storing File: res://scripts/ui/settings/VSync.gdc
+	savepack: step 99: Storing File: res://scripts/ui/settings/VolumeSetting.gdc
+	savepack: step 99: Storing File: res://scripts/ui/settings/WorldSel.gdc
+	savepack: step 99: Storing File: res://scripts/ui/settings/fov.gdc
+	savepack: step 99: Storing File: res://sex.gdc
+	savepack: step 99: Storing File: res://sex.tscn
+	savepack: step 100: Storing File: res://uitheme.tres
+	savepack: step 100: Storing File: res://vr.gdc
+	savepack: step 100: Storing File: res://vr/CursorTester.gdc
+	savepack: step 100: Storing File: res://vr/FakeVRHead.gdc
+	savepack: step 100: Storing File: res://vr/MenuPointer.gdc
+	savepack: step 100: Storing File: res://vr/Pointer.gdc
+	savepack: step 100: Storing File: res://vr/VRPlayer.gdc
+	savepack: step 101: Storing File: res://vr/VRPlayer.tscn
+	savepack: step 101: Storing File: res://vr/vrmenu.gdc
+	savepack: step 101: Storing File: res://vr/vrmenu.tscn
+	savepack: step 101: Storing File: res://vrmenudemo.tscn
+	savepack: step 101: Storing File: res://w.gdc
+	savepack: step 101: Storing File: res://w.tscn
+	savepack: step 102: Storing File: res://LSPatronList.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/discord.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/lobby/chat_message.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/lobby/game.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/lobby/game_state.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/lobby/lobby.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/lobby/member.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/example/rich_presence/rich_presence.gd.remap
+	savepack: step 102: Storing File: res://addons/discord_game_sdk/plugin.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/EditorPlugin.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/OpenVRExportPlugin.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/scenes/ovr_controller.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/scenes/ovr_main.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/scenes/ovr_render_model.gd.remap
+	savepack: step 102: Storing File: res://addons/godot-openvr/scenes/ovr_shader_cache.gd.remap
+	savepack: step 102: Storing File: res://addons/native_dialogs/native_dialogs.gd.remap
+	savepack: step 102: Storing File: res://addons/native_dialogs/plugin.gd.remap
+	savepack: step 102: Storing File: res://assets/notefx/miss/miss.gd.remap
+	savepack: step 102: Storing File: res://assets/notefx/ripple/ripple.gd.remap
+	savepack: step 102: Storing File: res://assets/notefx/score/score.gd.remap
+	savepack: step 102: Storing File: res://assets/notefx/shards/shards.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/classic/classic.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/cubic/cubic.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/cubic/cubic_cube.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/custom/custom.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/custom/custombg.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/deep_space/deep_space.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/general/space.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/grid/grid.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/neon_tunnel/neon_tunnel.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/neon_tunnel/ring.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/neon_tunnel/space_tunnel.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/reality_dismissed/reality_dismissed.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/seethrough.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/space/rainbow_road.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/tri_tunnel/tunnel.gd.remap
+	savepack: step 102: Storing File: res://assets/worlds/vaporwave/scripts/time_setter.gd.remap
+	savepack: step 102: Storing File: res://dya.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/DeleteSettingsFile.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/cmdline.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/content.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/menuload.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/onboardingload.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/settings.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/songload.gd.remap
+	savepack: step 102: Storing File: res://scenes/errors/userfolder.gd.remap
+	savepack: step 102: Storing File: res://scripts/Globals.gd.remap
+	savepack: step 102: Storing File: res://scripts/Intro.gd.remap
+	savepack: step 102: Storing File: res://scripts/LocalRatings.gd.remap
+	savepack: step 102: Storing File: res://scripts/Online.gd.remap
+	savepack: step 102: Storing File: res://scripts/Rhythia.gd.remap
+	savepack: step 102: Storing File: res://scripts/StarCalc.gd.remap
+	savepack: step 102: Storing File: res://scripts/StarScan.gd.remap
+	savepack: step 102: Storing File: res://scripts/StatusScan.gd.remap
+	savepack: step 102: Storing File: res://scripts/avatar/AvatarPointer.gd.remap
+	savepack: step 102: Storing File: res://scripts/avatar/shirt_animations.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/Formats.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/MapDataCache.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/MapIndex.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/Registry.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/BackgroundWorld.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/ColorSet.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/Note.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/NoteEffect.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/NoteMesh.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/Replay.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/game/Song.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/resources/AudioLoader.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/resources/ImageLoader.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/resources/ObjParse.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/resources/ResourceQueue.gd.remap
+	savepack: step 102: Storing File: res://scripts/content/resources/gdunzip.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Bouncy.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Cursor.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Dance.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/DanceMover.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Directional.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Main.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Momentum.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Simple.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/Stop.gd.remap
+	savepack: step 102: Storing File: res://scripts/cursordance/dancetest.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/Camera.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/CameraControl.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/CircularProgress2.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/Cursor.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/CursorTrail.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/FPS.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/FaceNote.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/FlashlightModifier.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/Friend.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/Game.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/HUD.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/MobileButtons.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/NoteManager.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/PauseHud.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/SFXManager.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/Spinner.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/StreakProgress.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/TextShake.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/TrueComboHandler.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/cam_handler.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/camera_control_gui.gd.remap
+	savepack: step 102: Storing File: res://scripts/game/configDisp.gd.remap
+	savepack: step 102: Storing File: res://scripts/init.gd.remap
+	savepack: step 102: Storing File: res://scripts/loaders/contentmgrload.gd.remap
+	savepack: step 102: Storing File: res://scripts/loaders/menuload.gd.remap
+	savepack: step 102: Storing File: res://scripts/loaders/songload.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/ConfirmationPrompt2D.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/FileSelector.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/Notify2D.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/StringPrompt2D.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/avatarEditor/AccessoryList.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/avatarEditor/AddAccessory.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/avatarEditor/AvatarEditor.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/avatarEditor/AvatarEditorBack.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/cmgr/AddSong.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/cmgr/CMgrExit.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/cmgr/contentmgr.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/Sidebar.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/SongInfoScreen.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/StartOffset.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/AuthorSearch.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/DifficultySort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/EndInfo.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/MapIncludeBroken.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/MapSearch.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/NameSort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/RunMapButton.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/SearchOnline.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/legacymenu/buttons/diffSort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/AuthorSearch.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/DownloadScreen.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/GradeSystem.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/ImageLoader.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/LatestTask.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/Leaderboard.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/MapBrowser.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/MenuMouse.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/MenuStyle.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/ReplayImport.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/ReplayList.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/ResultsHolder.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/ScoreRow.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/SearchOnline.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/Sidebar.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/SongInfoScreen.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/StarRow.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/StartOffset.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/UIStyle.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/VersionNumber.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/WarningBar.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/CSpeedLabel.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ContentMgrAddMap.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/Convert.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/DifficultySort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/DownloadRewrite.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/EasyMode.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/EndInfo.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ExportTxt.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/Favorite.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/Ghost.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/HardMode.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/HpModel.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MapActions.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MapIcon.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MapIncludeBroken.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MapSearch.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MirrorX.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/MirrorY.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ModChaos.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ModEarthquake.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ModFlashlight.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/ModHardRock.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/NameSort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/Nearsight.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/NoFail.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/PatreonCredits.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/PlayAutoSwitch.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/PlaySong.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/Quit.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/RunMapButton.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/SetDifficulty.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/SpeedMod.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/SuddenDeath.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/VisualMode.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/clipinput.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/diffSort.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/v2MapList.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/buttons/v3MapList.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/languagemenu.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/menu2.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/queue/QueueEndInfo.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/queue/QueueSongInfo.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/queue/queue_pass.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/menu/rainbow.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ApproachRate.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ArchiveConvert.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Bloom.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/CameraPresets.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ColorPresets.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ColorSet.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/CursorScale.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/CursorSpin.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/CursorTrailType.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/CustomSpeed.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/EdgeBuffer.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/EnumDropdownMenu.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/FadeLength.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Fullscreen.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Glow.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/GridParallax.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/HitEffect.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/HitFOVAmplifier.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/HitFOVDecay.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/HitFOVModes.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/HitWindow.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/InvertMouse.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/LockMouseResize.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/MissEffect.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/MusicOffset.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/MusicVolumeSetter.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/NoteHitboxSize.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/NoteMesh.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/NoteOpacity.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/NoteScale.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/NoteSpin.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Parallax.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Profiles.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReloadContent.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/RenderScale.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReplaceCustomFile.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReplayDir.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReplayIntro.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReplayLimit.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ReplayMode.gd.remap
+	savepack: step 102: StorERROR: Failed to open res://addons/discord_game_sdk/bin/x86_64/libdiscord_game_sdk.so
+   at: copy (core/os/dir_access.cpp:289)
+ERROR: Project export for preset "Linux/X11" failed.
+   at: _fs_changed (editor/editor_node.cpp:824)
+ing File: res://scripts/ui/settings/SaveSettings.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/Sensitivity.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/SettingsCheckbox.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/SettingsColorPicker.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/SettingsGroup.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/SettingsNumberBox.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/SpawnDist.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/TargetFPS.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/ToAvEditor.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/TrailDetail.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/TrailTime.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/UIParallax.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/UpdateCheck.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/UserDir.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/VSync.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/VolumeSetting.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/WorldSel.gd.remap
+	savepack: step 102: Storing File: res://scripts/ui/settings/fov.gd.remap
+	savepack: step 102: Storing File: res://sex.gd.remap
+	savepack: step 102: Storing File: res://vr.gd.remap
+	savepack: step 102: Storing File: res://vr/CursorTester.gd.remap
+	savepack: step 102: Storing File: res://vr/FakeVRHead.gd.remap
+	savepack: step 102: Storing File: res://vr/MenuPointer.gd.remap
+	savepack: step 102: Storing File: res://vr/Pointer.gd.remap
+	savepack: step 102: Storing File: res://vr/VRPlayer.gd.remap
+	savepack: step 102: Storing File: res://vr/vrmenu.gd.remap
+	savepack: step 102: Storing File: res://w.gd.remap
+	savepack: step 102: Storing File: res://assets/images/branding/icon.png
+	savepack: step 102: Storing File: res://assets/images/branding/splash.png
+	savepack: step 102: Storing File: res://project.binary
+savepack: end
+Loading resource: res://addons/native_dialogs/bin/native_dialogs.gdnlib
+Loading resource: res://scripts/ui/avatarEditor/AvatarEditor.gd
+Loading resource: res://scripts/game/cam_handler.gd
+Loading resource: res://scripts/ui/cmgr/contentmgr.gd
+Loading resource: res://scripts/game/FPS.gd
+Loading resource: res://scripts/init.gd
+Loading resource: res://scripts/StatusScan.gd
+Loading resource: res://scripts/StarScan.gd
+Loading resource: res://scripts/ui/menu/ReplayImport.gd
+Loading resource: res://scripts/ui/menu/ReplayList.gd
+Loading resource: res://scripts/ui/menu/LatestTask.gd
+Loading resource: res://scripts/Intro.gd
+Loading resource: res://scripts/ui/menu/languagemenu.gd
+Loading resource: res://scripts/ui/menu/MapBrowser.gd
+Loading resource: res://scripts/ui/menu/UIStyle.gd
+Loading resource: res://scripts/ui/menu/menu2.gd
+Loading resource: res://scripts/ui/menu/MenuStyle.gd
+Loading resource: res://scripts/ui/menu/queue/queue_pass.gd
+Loading resource: res://scripts/ui/menu/StarRow.gd
+EditorSettings: Save OK!
+Mono: Finalizing scripts domain...
+Mono: Unloading scripts domain...
+Mono: Runtime cleanup...
+Mono: Finalized
+Destruct gdnative interface
+
+PulseAudio: context terminated
+Orphan StringName: BuildStateChanged
+Orphan StringName: Invoke
+StringName: 2 unclaimed string names at exit.

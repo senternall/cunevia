@@ -5,6 +5,7 @@ var target:String = Rhythia.menu_target
 var leaving:bool = false
 var load_wait:int = 0
 const StatusScan = preload("res://scripts/StatusScan.gd")
+const StarScan = preload("res://scripts/StarScan.gd")
 const ReplayImport = preload("res://scripts/ui/menu/ReplayImport.gd")
 var startup:bool = Rhythia.is_init # false when this scene is only passing through
 
@@ -25,13 +26,19 @@ func stage(text:String,done:bool=false):
 func _check_ranked():
 	var scan = StatusScan.new()
 	scan.connect("progress",self,"_show_progress")
-	scan.connect("finished",self,"_import_replays",[],CONNECT_DEFERRED)
+	scan.connect("finished",self,"_rate_maps",[],CONNECT_DEFERRED)
 	add_child(scan)
 
 func _show_progress(text:String):
 	$Label2.text = text
 
-# After the ranked check, so replays of newly rated maps are counted too
+func _rate_maps():
+	var scan = StarScan.new()
+	scan.connect("progress",self,"_show_progress")
+	scan.connect("finished",self,"_import_replays",[],CONNECT_DEFERRED)
+	add_child(scan)
+
+# After the ratings, so replays of newly rated maps are counted too
 func _import_replays():
 	var importer = ReplayImport.new()
 	importer.connect("finished",self,"_startup_done",[importer],CONNECT_DEFERRED)

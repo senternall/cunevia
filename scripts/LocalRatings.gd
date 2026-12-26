@@ -5,7 +5,7 @@ var quiet:bool = false
 
 # Local RP, using rhythia.com's published formula and best-score weighting
 const PATH = "user://local_ratings.json"
-const STAR_URL = "https://production.rhythia.com/api/getRawStarRating"
+const StarCalc = preload("res://scripts/StarCalc.gd")
 
 # Normal, S---, S--, S-, S+, S++, S+++ and S++++. Custom speeds can't earn ranked RP.
 static func is_ranked_speed(speed:float) -> bool:
@@ -115,8 +115,12 @@ static func record_run(id:String,run:Dictionary,hits:int) -> bool:
 static func remember_map(id:String,stars:float,ranked:bool):
 	var data = load_data()
 	var known = data.maps.get(id)
-	if known != null and is_equal_approx(float(known.stars),stars) and known.ranked == ranked: return
-	data.maps[id] = {stars = stars, ranked = ranked}
+	var entry = {stars = stars, ranked = ranked}
+	if !needs_rating(id): # the site's stars never replace calculated ones
+		entry.stars = known.stars
+		entry.calc = known.calc
+	if known != null and is_equal_approx(float(known.stars),entry.stars) and known.ranked == ranked: return
+	data.maps[id] = entry
 	save_data(data)
 
 static func rp_for(stars:float,accuracy:float) -> int:
@@ -155,40 +159,33 @@ static func set_setting(key:String,value):
 	data.settings = settings
 	save_data(data)
 
-# Maps not downloaded from the browser: ask the site for a star rating once
-func rate_unknown(id:String,notes:Array):
-	var parts = PoolStringArray(["0"])
-	for note in notes:
-		parts.append("%s|%s|%d" % [note[0],note[1],int(note[2])])
-	var http = HTTPRequest.new()
-	add_child(http)
-	http.timeout = 30
-	http.connect("request_completed",self,"_on_stars",[id])
-	var body = to_json({session = "", rawMap = parts.join(",")})
-	if http.request(STAR_URL,["Content-Type: application/json"],true,HTTPClient.METHOD_POST,body) != OK:
-		queue_free()
+# Stars always come from StarCalc. Site values are only held until a map has
+# been calculated, and entries from older versions get calculated again.
+static func needs_rating(id:String) -> bool:
+	var known = load_data().maps.get(id)
+	return known == null or int(known.get("calc",0)) != StarCalc.VERSION
 
-func _on_stars(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray,id:String):
-	var parsed = JSON.parse(body.get_string_from_utf8())
-	if result == HTTPRequest.RESULT_SUCCESS and code == 200 and parsed.error == OK:
-		var data = parsed.result
-		if data is Dictionary and data.get("beatmap") is Dictionary and data.beatmap.get("starRating") != null:
-			var stars = float(data.beatmap.starRating)
-			# Ranked status is unknown here, so keep what the status scan found
-			var entry = load_data().maps.get(id)
-			remember_map(id,stars,entry != null and entry.ranked)
-			# fill in the RP of a run that finished before the rating was known
-			var saved = load_data()
-			var run = saved.get("details",{}).get(id)
-			if run != null and run.rp == 0 and run.has("mult"):
-				run = run.duplicate() # a save may still be reading the old one
-				saved.details[id] = run
-				run.rp = rp_for(stars * run.mult,run.accuracy)
-				saved.best[id] = run.rp
-				if run.get("legal",true):
-					saved.rbest[id] = run.rp
-					saved.rdetails[id] = run
-				save_data(saved)
-			emit_signal("rated")
-			if !quiet: Globals.notify(Globals.NOTIFY_INFO,"%.2f stars (unranked)" % stars,"Star rating")
+# Stores a calculated rating without saving, so a scan can save in batches
+static func put_stars(id:String,stars:float):
+	var data = load_data()
+	var known = data.maps.get(id)
+	data.maps[id] = {stars = stars, ranked = known != null and known.ranked, calc = StarCalc.VERSION}
+	# fill in the RP of a run that finished before the rating was known
+	var run = data.get("details",{}).get(id)
+	if run != null and run.rp == 0 and run.has("mult") and run.get("passed",false) and !run.get("paused",false):
+		run = run.duplicate() # a save may still be reading the old one
+		data.details[id] = run
+		run.rp = rp_for(stars * run.mult,run.accuracy)
+		data.best[id] = run.rp
+		if run.get("legal",true):
+			data.rbest[id] = run.rp
+			data.rdetails[id] = run
+
+func rate_unknown(id:String,notes:Array):
+	if !notes.empty():
+		var stars = StarCalc.rate(notes)
+		put_stars(id,stars)
+		save_data(load_data())
+		emit_signal("rated")
+		if !quiet: Globals.notify(Globals.NOTIFY_INFO,"%.2f stars" % stars,"Star rating")
 	queue_free()

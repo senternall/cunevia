@@ -2238,7 +2238,7 @@ func do_init(_ud=null):
 		print("Map cache: %s, %d entries" % [index.status,caches.size()])
 
 		var smaps:Array = []
-		emit_signal("init_stage_reached","Register content 1/4\nImport Rhythia maps\nLocating files")
+		emit_signal("init_stage_reached","Register content 1/4\nImport Cunevia maps\nLocating files")
 		yield(get_tree(),"idle_frame")
 		var sd:Array = []
 		dir.change_dir(user_map_dir)
@@ -2273,7 +2273,7 @@ func do_init(_ud=null):
 		for i in range(smaps.size()):
 			# only touch the screen when a frame is about to be drawn
 			if i == 0 or (OS.get_ticks_msec() - lt) >= load_target_frame_time * 1000:
-				emit_signal("init_stage_reached","Register content 1/5\nImport Rhythia maps\n%.0f%%\n%d new\nCache: %s" % [
+				emit_signal("init_stage_reached","Register content 1/5\nImport Cunevia maps\n%.0f%%\n%d new\nCache: %s" % [
 					100*(float(i)/float(smaps.size())), from_file, index.status
 				])
 				yield(get_tree(),"idle_frame")
@@ -2307,7 +2307,7 @@ func do_init(_ud=null):
 		print("Took %s usec" % Globals.comma_sep(load_time))
 	#	dir.list_dir_end()
 
-		emit_signal("init_stage_reached","Register content 2/5\nCache Rhythia maps")
+		emit_signal("init_stage_reached","Register content 2/5\nCache Cunevia maps")
 		# rewriting the cache is only needed when the set of maps changed
 		var changed = from_file > 0 or caches.size() == 0 or caches.size() != smaps.size() - still_bad.size() + 1 + int(caches.has("_bad"))
 		if changed:
@@ -2444,8 +2444,8 @@ func do_init(_ud=null):
 			elif Globals.cmdline.keys().has("updated"):
 				var rdir = Directory.new()
 				rdir.open(OS.get_executable_path().get_base_dir())
-				if rdir.file_exists("SoundSpacePlus.pck.old"):
-					rdir.remove("SoundSpacePlus.pck.old")
+				if rdir.file_exists("cunevia.pck.old"):
+					rdir.remove("cunevia.pck.old")
 				if rdir.file_exists("update.zip"):
 					rdir.remove("update.zip")
 

@@ -336,16 +336,19 @@ func attempt_update():
 	print("Extracting")
 	ProjectSettings.load_resource_pack(file_path,false)
 	var read_file = File.new()
-	read_file.open("res://SoundSpacePlus.pck",File.READ)
+	# never touch the installed game unless the download really holds a new one
+	if read_file.open("res://cunevia.pck",File.READ) != OK or read_file.get_len() == 0:
+		emit_signal("update_finished")
+		return
 	var new_file_buffer = read_file.get_buffer(read_file.get_len())
 	read_file.close()
 	var file = File.new()
 	var dir = Directory.new()
-	if dir.file_exists(exec_dir.plus_file("SoundSpacePlus.pck.old")):
-		dir.remove(exec_dir.plus_file("SoundSpacePlus.pck.old"))
-	if dir.file_exists(exec_dir.plus_file("SoundSpacePlus.pck")):
-		dir.rename(exec_dir.plus_file("SoundSpacePlus.pck"),exec_dir.plus_file("SoundSpacePlus.pck.old"))
-	file.open(exec_dir.plus_file("SoundSpacePlus.pck"),File.WRITE)
+	if dir.file_exists(exec_dir.plus_file("cunevia.pck.old")):
+		dir.remove(exec_dir.plus_file("cunevia.pck.old"))
+	if dir.file_exists(exec_dir.plus_file("cunevia.pck")):
+		dir.rename(exec_dir.plus_file("cunevia.pck"),exec_dir.plus_file("cunevia.pck.old"))
+	file.open(exec_dir.plus_file("cunevia.pck"),File.WRITE)
 	file.store_buffer(new_file_buffer)
 	file.close()
 	emit_signal("update_finished")

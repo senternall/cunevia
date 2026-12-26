@@ -5,6 +5,8 @@ var page_margin:MarginContainer
 
 const Formats = preload("res://scripts/content/Formats.gd")
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
+const StarCalc = preload("res://scripts/StarCalc.gd")
+const StarScan = preload("res://scripts/StarScan.gd")
 var rp_label:Label
 const STATUSES = [["","Any"],["RANKED","Ranked"],["APPROVED","Approved"],["LEGACY","Legacy"],["QUALIFIED","Qualified"],["UNRANKED","Unranked"]]
 var status_filter:OptionButton
@@ -664,6 +666,7 @@ func _import_zip(job:Dictionary) -> String:
 	dir.remove(source)
 	if song is String: return song
 	LocalRatings.remember_map(song.id,job.rating[0],job.rating[1])
+	_rate(song)
 	_remember_online(job.id,song.id)
 	added_songs = true
 	return ""
@@ -675,6 +678,7 @@ func _register(path:String,rating:Array,online_id:int) -> String:
 		Directory.new().remove(path)
 		return "Couldn't load map: " + res
 	LocalRatings.remember_map(song.id,rating[0],rating[1])
+	_rate(song)
 	if Rhythia.registry_song.idx_id.has(song.id):
 		Directory.new().remove(path)
 	else:
@@ -682,6 +686,13 @@ func _register(path:String,rating:Array,online_id:int) -> String:
 	_remember_online(online_id,song.id)
 	added_songs = true
 	return ""
+
+func _rate(song:Song):
+	if !LocalRatings.needs_rating(song.id): return
+	var notes = StarScan.read_map_notes(song)
+	if notes.empty(): return
+	LocalRatings.put_stars(song.id,StarCalc.rate(notes))
+	LocalRatings.save_data(LocalRatings.load_data())
 
 # Controls that stop the mouse also swallow the wheel, so pass it on to the page
 func _pass_wheel(node:Node):

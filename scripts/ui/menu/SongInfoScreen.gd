@@ -42,9 +42,12 @@ func on_notes(map:Song,notes:Array):
 	if notes.empty(): return
 	var rater = LocalRatings.new()
 	rater.quiet = true
-	rater.connect("rated",self,"update")
+	rater.connect("rated",self,"on_rated")
 	add_child(rater)
 	rater.rate_unknown(map.id,notes)
+
+func on_rated():
+	if Rhythia.selected_song: update_stars(Rhythia.selected_song)
 
 func show_cover(map:Song,texture:Texture):
 	for n in difficulty_btns:
@@ -105,8 +108,8 @@ func update_stars(map:Song):
 		var suffix = " - %d RP max" % LocalRatings.rp_for(rp_stars,1.0)
 		if !known.ranked: suffix += " (unranked)"
 		star_row.show_rating(stars,get_time_ms(map.last_ms),font_owner.get_font("font"),suffix)
-	elif !requested.has(map.id) and !map.is_broken:
-		# ask the site once per session for maps without a saved rating
+	if LocalRatings.needs_rating(map.id) and !requested.has(map.id) and !map.is_broken:
+		# calculate maps added since the loading screen, once per session
 		requested[map.id] = true
 		if notes_task == null: notes_task = make_task("on_notes")
 		var dropped = notes_task.start(map,self,"read_notes_copy",map)
