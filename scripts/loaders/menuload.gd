@@ -20,7 +20,6 @@ func _ready():
 	Rhythia.loaded_world = null
 	Rhythia.was_replay = Rhythia.replaying
 	Rhythia.replaying = false
-	Rhythia.mp4_export = null # in case an export never reached the song
 	if Rhythia.was_replay: Rhythia.restore_prev_state()
 	if Rhythia.selected_song: Rhythia.selected_song.discard_notes()
 	Rhythia.replay_path = ""

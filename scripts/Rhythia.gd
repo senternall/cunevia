@@ -495,7 +495,6 @@ var invert_mouse:bool = false setget set_invert_mouse
 var disable_pausing:bool = false
 var speed_hitwindow:bool = true
 var restart_on_death:bool = false
-var mp4_export = null # {fps, path} while a replay is being rendered
 
 # Mod setters - Normal
 func set_mod_extra_energy(v:bool):

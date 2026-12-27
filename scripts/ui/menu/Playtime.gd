@@ -115,45 +115,42 @@ func _read_run(path:String) -> Array:
 
 # Figures over every counted replay; "--" where there is nothing to go on
 func summary() -> Dictionary:
-	var maps = LocalRatings.load_data().maps
 	var played = 0 # runs that can be judged as a win or not
 	var wins = 0
+	var songs:Dictionary = {} # map ids with at least one pass
 	var combos = 0
 	var acc = 0.0
 	var scored = 0
 	var pauses = 0
-	var stars = 0.0
-	var rated = 0
 	var diff = 0.0
 	var diffs = 0
 	# built once: asking the registry for a map that isn't installed searches all of them
 	var library:Dictionary = {}
 	for item in Rhythia.registry_song.get_items(): library[item.id] = item
 	for run in runs.values():
+		var id = run[5]
+		var song = library.get(id)
+		# a pass can only be told apart when the map's note count is known
+		if song == null or run[6] or (run[1] == 0 and !run[4]): continue
+		played += 1
+		if run[4] or run[1] < song.note_count: continue
+		# everything below is about passes only
+		wins += 1
+		songs[id] = true
+		if run[2] == run[1]: combos += 1
 		pauses += int(run[3])
 		if run[1] > 0:
 			acc += float(run[2]) / run[1]
 			scored += 1
-		var id = run[5]
-		if maps.has(id) and float(maps[id].stars) > 0:
-			stars += float(maps[id].stars)
-			rated += 1
-		var song = library.get(id)
-		if song == null: continue
 		if song.difficulty >= 0:
 			diff += song.difficulty
 			diffs += 1
-		if run[6] or (run[1] == 0 and !run[4]): continue
-		played += 1
-		if !run[4] and run[1] >= song.note_count:
-			wins += 1
-			if run[2] == run[1]: combos += 1
 	return {
 		win_rate = "%.2f%%" % (100.0 * wins / played) if played else "--",
 		combos = str(combos) if played else "--",
+		songs = str(songs.size()),
 		accuracy = "%.2f%%" % (100.0 * acc / scored) if scored else "--",
-		pauses = str(stepify(float(pauses) / runs.size(),0.01)) if runs.size() else "--",
-		stars = "%.2f" % (stars / rated) if rated else "--",
+		pauses = str(stepify(float(pauses) / wins,0.01)) if wins else "--",
 		difficulty = diff / diffs if diffs else -1.0,
 	}
 

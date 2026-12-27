@@ -574,11 +574,14 @@ func _on_imported(changed:bool):
 	if changed and profile_id == -2: show_me()
 
 func show_me():
+	var started = OS.get_ticks_msec()
+	var t = started
 	if importer == null:
 		importer = preload("res://scripts/ui/menu/ReplayImport.gd").new()
 		importer.connect("finished",self,"_on_imported")
 		add_child(importer)
 	importer.scan()
+	t = _lap("replay import scan",t)
 	profile_id = -2
 	loaded = true
 	_clear()
@@ -604,21 +607,28 @@ func show_me():
 		top.append(run)
 	top.sort_custom(self,"_by_rp")
 
-	var accuracy = 0.0
-	var counted = 0
+	# averages over the 20 most recent passes; paused ones earn no RP, so they're left out
 	var sum = 0.0
-	for run in top:
-		sum += run.rp
-		if run.has("accuracy"):
-			accuracy += run.accuracy
-			counted += 1
-
+	var stars = 0.0
+	var rated = 0
+	var latest = 0
+	for run in _of_kind(data,data.get("recent",[])):
+		if !run.get("passed",false) or run.get("paused",false): continue
+		sum += run.get("rp",0)
+		var known = data.maps.get(run.get("id",""))
+		if known != null and float(known.stars) > 0:
+			stars += float(known.stars) * float(run.get("speed",1.0))
+			rated += 1
+		latest += 1
+		if latest == 20: break
+	t = _lap("load scores",t)
 	var prefs = _prefs()
 	var head = _header(prefs.name,prefs.country,[["Global","#..."],["Rhythm points",_comma(rp)]],"","",
 		"Saved on this computer" if kind == "ranked" else "Global is where your unranked RP would place on the leaderboard")
 	_local_image(head.avatar,AVATAR_PATH)
 	_local_image(head.banner,BANNER_PATH)
 	my_rank_label = head["Global"]
+	t = _lap("header and pictures",t)
 	var edit = _button(content,"Edit profile","_toggle_editor")
 	edit.size_flags_horizontal = 0
 	_build_editor()
@@ -626,14 +636,17 @@ func show_me():
 		playtime = Playtime.new()
 		playtime.connect("finished",self,"_on_playtime")
 		add_child(playtime)
+	t = _lap("edit panel",t)
 	playtime.scan()
 	var sum_up = playtime.summary()
+	t = _lap("playtime scan",t)
 	var tiles = _statistics([["Hours played",playtime.text()],
-		["Songs played",_comma(int(max(_num(data,"play_count"),playtime.runs.size())))],["Win rate",sum_up.win_rate],
-		["Full combos",sum_up.combos],["Avg. accuracy",sum_up.accuracy],["Avg. pauses",sum_up.pauses],["Avg. stars",sum_up.stars],
-		["Avg. RP",str(int(round(sum / top.size()))) if !top.empty() else "--"],["Squares hit",_comma(_num(data,"squares_hit"))]])
+		["Songs played",sum_up.songs],["Win rate",sum_up.win_rate],
+		["Full combos",sum_up.combos],["Avg. accuracy",sum_up.accuracy],["Avg. pauses",sum_up.pauses],["Avg. stars","%.2f" % (stars / rated) if rated else "--"],
+		["Avg. RP",str(int(round(sum / latest))) if latest else "--"],["Squares hit",_comma(_num(data,"squares_hit"))],
+		["Total plays",_total_plays(data)]])
 	playtime_label = tiles[0]
-	stat_labels = {win_rate = tiles[2],combos = tiles[3],accuracy = tiles[4],pauses = tiles[5],stars = tiles[6]}
+	stat_labels = {songs = tiles[1],total = tiles[9],win_rate = tiles[2],combos = tiles[3],accuracy = tiles[4],pauses = tiles[5]}
 	var box = playtime_label.get_parent().get_parent().get_parent()
 	UIStyle.text(box,"Avg. difficulty",GREY,13,true)
 	diff_bar = preload("res://scripts/ui/menu/DifficultyBar.gd").new()
@@ -642,7 +655,9 @@ func show_me():
 	_playtime_tip()
 	playtime_label.get_parent().mouse_filter = MOUSE_FILTER_PASS
 	_about(prefs.about)
+	_progress(top)
 
+	t = _lap("statistics",t)
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
 	pinned_box = VBoxContainer.new()
@@ -650,9 +665,34 @@ func show_me():
 	_build_pinned()
 	_local_list("Top scores",top,true)
 	_local_list("Recent scores",_of_kind(data,data.get("recent",[])),false)
+	t = _lap("score lists",t)
 	_most_played(data)
+	t = _lap("most played",t)
+	_lap("TOTAL",started)
 	rank_api.cancel_request()
 	_find_rank(rp)
+
+# Total RP built up play by play, ending at the figure in the header
+func _progress(best:Array):
+	var runs = best.duplicate()
+	runs.sort_custom(self,"_by_date")
+	var box = UIStyle.card(content)
+	UIStyle.text(box,"Total RP",Color.white,20,true)
+	if runs.empty():
+		_label(box,"Pass a map to start your graph.",GREY)
+		return
+	var graph = preload("res://scripts/ui/menu/ProgressGraph.gd").new()
+	box.add_child(graph)
+	graph.set_runs(runs)
+
+func _by_date(a,b):
+	return a.get("date",0) < b.get("date",0)
+
+# Prints how long a part of the profile page took
+func _lap(name:String,since:int) -> int:
+	var now = OS.get_ticks_msec()
+	print("profile: %s %d ms" % [name,now - since])
+	return now
 
 # Counted from the play log and from saved replays, whichever knows more.
 # The log covers plays without replays; replays cover plays from before the log.
@@ -788,8 +828,6 @@ func _show_run_menu(button:Button,run:Dictionary):
 	var actions:Array = []
 	if path != "" and song:
 		actions.append(["Watch replay","_watch_local",[path,song]])
-		for fps in [30,60,120]:
-			actions.append(["Export MP4 (%d fps)" % fps,"_export_local",[path,song,fps,str(run.get("title",""))]])
 	actions.append(["Open map","_open_map",[song.id]] if song else ["Find map","_find_map",[str(run.get("title",""))]])
 	var pinned = _pin_index(LocalRatings.load_data().get("pinned",[]),run) >= 0
 	actions.append(["Unpin score" if pinned else "Pin score","_toggle_pin",[run]])
@@ -849,18 +887,6 @@ func _watch_local(path:String,song:Song):
 	yield(get_tree().create_timer(0.35),"timeout")
 	get_tree().change_scene("res://scenes/loaders/songload.tscn")
 
-func _export_local(path:String,song:Song,fps:int,title:String):
-	if watching: return
-	if OS.execute("ffmpeg",["-version"],true) != 0:
-		Globals.notify(Globals.NOTIFY_ERROR,"Install ffmpeg first, then try again","Export MP4")
-		return
-	var folder = ProjectSettings.globalize_path(Globals.p("user://exports"))
-	Directory.new().make_dir_recursive(folder)
-	for bad in ["<",">",":","\"","/","\\","|","?","*"]: title = title.replace(bad,"_")
-	var name = "%s %dfps %d.mp4" % [title,fps,OS.get_unix_time()]
-	Rhythia.mp4_export = {fps = fps, path = folder.plus_file(name)}
-	_watch_local(path,song)
-
 # Shows the map browser searching for this title, where it can be downloaded
 func _find_map(title:String):
 	var sidebar = get_viewport().get_node("Menu/Sidebar")
@@ -900,9 +926,14 @@ func _on_playtime():
 		playtime_label.text = playtime.text()
 		_playtime_tip()
 		var sum_up = playtime.summary()
+		sum_up.total = _total_plays(LocalRatings.load_data())
 		for key in stat_labels: stat_labels[key].text = sum_up[key]
 		diff_bar.value = sum_up.difficulty
 		diff_bar.update()
+
+# Every play, passed or not; the play log and the replays each catch some the other misses
+func _total_plays(data:Dictionary) -> String:
+	return _comma(int(max(_num(data,"play_count"),playtime.runs.size())))
 
 func _playtime_tip():
 	playtime_label.get_parent().hint_tooltip = "Added up from %d saved replays" % playtime.runs.size()

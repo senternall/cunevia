@@ -60,14 +60,10 @@ func update_hud():
 	$HUD.update_static_values()
 
 var ending:bool = false
-var exporter:Node
 func end(end_type:int):
 	if ending: return
 	print("My god, what are you doing!?")
 	ending = true
-	if exporter:
-		exporter.finish()
-		exporter = null
 	if end_type == Globals.END_GIVEUP and Rhythia.record_replays and !Rhythia.replaying:
 		Rhythia.replay.store_sig($Spawn.rms,Globals.RS_GIVEUP)
 	if end_type != Globals.END_PASS:
@@ -172,9 +168,6 @@ func update_timer(ms:float,canSkip:bool=false):
 		if Rhythia.queue_active and ms >= last_ms + max($Spawn.hit_window,3000):
 			get_node("Spawn/Music").stop()
 			end(Globals.END_PASS)
-		# an export runs at its own pace, so it can't go by when the music stops
-		elif Rhythia.mp4_export:
-			if ms >= last_ms + 1500 * $Spawn.speed_multi: end(Globals.END_PASS)
 		elif !Rhythia.queue_active and !get_node("Spawn/Music").playing:
 			end(Globals.END_PASS)
 
@@ -213,7 +206,7 @@ func _process(delta):
 	if Rhythia.replaying and Input.is_action_just_pressed("pause"):
 		get_tree().paused = !get_tree().paused
 	
-	if Rhythia.replaying and !Rhythia.mp4_export:
+	if Rhythia.replaying:
 		if Input.is_action_just_pressed("ui_right"): seek_replay(1)
 		elif Input.is_action_just_pressed("ui_left"): seek_replay(-1)
 	
@@ -384,9 +377,6 @@ func _ready():
 	
 	
 	Rhythia.update_rpc_song()
-	if Rhythia.mp4_export and Rhythia.replaying:
-		exporter = preload("res://scripts/game/Mp4Exporter.gd").new()
-		add_child(exporter)
 	
 	yield(get_tree(),"idle_frame")
 	yield(get_tree(),"idle_frame")
