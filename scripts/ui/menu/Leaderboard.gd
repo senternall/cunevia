@@ -786,7 +786,10 @@ func _show_run_menu(button:Button,run:Dictionary):
 	var song = _installed(str(run.get("id","")),str(run.get("title","")))
 	var path = _replay_of(str(run.get("id","")),int(run.get("date",0)))
 	var actions:Array = []
-	if path != "" and song: actions.append(["Watch replay","_watch_local",[path,song]])
+	if path != "" and song:
+		actions.append(["Watch replay","_watch_local",[path,song]])
+		for fps in [30,60,120]:
+			actions.append(["Export MP4 (%d fps)" % fps,"_export_local",[path,song,fps,str(run.get("title",""))]])
 	actions.append(["Open map","_open_map",[song.id]] if song else ["Find map","_find_map",[str(run.get("title",""))]])
 	var pinned = _pin_index(LocalRatings.load_data().get("pinned",[]),run) >= 0
 	actions.append(["Unpin score" if pinned else "Pin score","_toggle_pin",[run]])
@@ -845,6 +848,18 @@ func _watch_local(path:String,song:Song):
 	get_tree().root.get_node("Menu").black_fade_target = true
 	yield(get_tree().create_timer(0.35),"timeout")
 	get_tree().change_scene("res://scenes/loaders/songload.tscn")
+
+func _export_local(path:String,song:Song,fps:int,title:String):
+	if watching: return
+	if OS.execute("ffmpeg",["-version"],true) != 0:
+		Globals.notify(Globals.NOTIFY_ERROR,"Install ffmpeg first, then try again","Export MP4")
+		return
+	var folder = ProjectSettings.globalize_path(Globals.p("user://exports"))
+	Directory.new().make_dir_recursive(folder)
+	for bad in ["<",">",":","\"","/","\\","|","?","*"]: title = title.replace(bad,"_")
+	var name = "%s %dfps %d.mp4" % [title,fps,OS.get_unix_time()]
+	Rhythia.mp4_export = {fps = fps, path = folder.plus_file(name)}
+	_watch_local(path,song)
 
 # Shows the map browser searching for this title, where it can be downloaded
 func _find_map(title:String):

@@ -60,14 +60,21 @@ func update_hud():
 	$HUD.update_static_values()
 
 var ending:bool = false
+var exporter:Node
 func end(end_type:int):
 	if ending: return
 	print("My god, what are you doing!?")
 	ending = true
+	if exporter:
+		exporter.finish()
+		exporter = null
 	if end_type == Globals.END_GIVEUP and Rhythia.record_replays and !Rhythia.replaying:
 		Rhythia.replay.store_sig($Spawn.rms,Globals.RS_GIVEUP)
 	if end_type != Globals.END_PASS:
 		Rhythia.fail_asp.play()
+		# Friend stops processing while paused, so switch to the fail face now
+		$HUD.friend.failed = true
+		$HUD.friend.upd()
 	get_tree().paused = true
 	if total_notes == 0: total_notes = 1
 	update_hud()
@@ -78,7 +85,6 @@ func end(end_type:int):
 	Rhythia.song_end_position = min($Spawn.ms,last_ms)
 	Rhythia.song_end_length = last_ms
 	Rhythia.song_end_type = end_type
-	award_local_rp()
 	Rhythia.song_end_combo = max_combo
 	print("song max combo: ", max_combo)
 	
@@ -86,6 +92,7 @@ func end(end_type:int):
 		Rhythia.replay.end_recording()
 	
 	if Rhythia.queue_active and end_type == Globals.END_PASS:
+		award_local_rp()
 		if Rhythia.do_pb_check_and_set():
 			Globals.notify(Globals.NOTIFY_SUCCEED,"new best!")
 		var next = Rhythia.get_next()
@@ -116,6 +123,7 @@ func end(end_type:int):
 			ending = false
 			return
 	elif Rhythia.restart_on_death and end_type == Globals.END_FAIL and !Rhythia.replaying:
+		award_local_rp()
 		if Rhythia.do_pb_check_and_set():
 			print("Logging PB, restarting death")
 		"""
@@ -129,7 +137,12 @@ func end(end_type:int):
 		get_tree().change_scene("res://scenes/song.tscn")
 	else:
 		black_fade_target = true
-		yield(get_tree().create_timer(0.35),"timeout")
+		# wait for the fade itself, a wall clock timer can run out before it's drawn
+		while black_fade < 1:
+			yield(get_tree(),"idle_frame")
+		yield(get_tree(),"idle_frame") # show the fully black frame
+		yield(get_tree(),"idle_frame")
+		award_local_rp() # can stall for a moment, so do it behind the black screen
 		get_tree().change_scene("res://scenes/loaders/menuload.tscn")
 
 func update_timer(ms:float,canSkip:bool=false):
@@ -159,6 +172,9 @@ func update_timer(ms:float,canSkip:bool=false):
 		if Rhythia.queue_active and ms >= last_ms + max($Spawn.hit_window,3000):
 			get_node("Spawn/Music").stop()
 			end(Globals.END_PASS)
+		# an export runs at its own pace, so it can't go by when the music stops
+		elif Rhythia.mp4_export:
+			if ms >= last_ms + 1500 * $Spawn.speed_multi: end(Globals.END_PASS)
 		elif !Rhythia.queue_active and !get_node("Spawn/Music").playing:
 			end(Globals.END_PASS)
 
@@ -197,7 +213,7 @@ func _process(delta):
 	if Rhythia.replaying and Input.is_action_just_pressed("pause"):
 		get_tree().paused = !get_tree().paused
 	
-	if Rhythia.replaying:
+	if Rhythia.replaying and !Rhythia.mp4_export:
 		if Input.is_action_just_pressed("ui_right"): seek_replay(1)
 		elif Input.is_action_just_pressed("ui_left"): seek_replay(-1)
 	
@@ -206,7 +222,7 @@ func _process(delta):
 	
 	
 	if black_fade_target && black_fade != 1:
-		black_fade = min(black_fade + (delta/0.3),1)
+		black_fade = min(black_fade + (min(delta,1.0/30)/0.3),1) # a stalled frame mustn't skip the fade
 		$BlackFade.color = Color(0,0,0,black_fade)
 	elif !black_fade_target && black_fade != 0:
 		black_fade = max(black_fade - (delta/0.75),0)
@@ -266,6 +282,7 @@ func count_hit() -> int:
 	return points
 
 func miss(col):
+	if ending: return # other notes can still land on the frame the run ends
 	emit_signal("miss",col)
 	count_miss()
 	update_hud()
@@ -367,6 +384,9 @@ func _ready():
 	
 	
 	Rhythia.update_rpc_song()
+	if Rhythia.mp4_export and Rhythia.replaying:
+		exporter = preload("res://scripts/game/Mp4Exporter.gd").new()
+		add_child(exporter)
 	
 	yield(get_tree(),"idle_frame")
 	yield(get_tree(),"idle_frame")

@@ -126,6 +126,9 @@ func summary() -> Dictionary:
 	var rated = 0
 	var diff = 0.0
 	var diffs = 0
+	# built once: asking the registry for a map that isn't installed searches all of them
+	var library:Dictionary = {}
+	for item in Rhythia.registry_song.get_items(): library[item.id] = item
 	for run in runs.values():
 		pauses += int(run[3])
 		if run[1] > 0:
@@ -135,7 +138,7 @@ func summary() -> Dictionary:
 		if maps.has(id) and float(maps[id].stars) > 0:
 			stars += float(maps[id].stars)
 			rated += 1
-		var song = Rhythia.registry_song.get_item(id)
+		var song = library.get(id)
 		if song == null: continue
 		if song.difficulty >= 0:
 			diff += song.difficulty

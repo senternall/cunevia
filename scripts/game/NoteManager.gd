@@ -666,6 +666,7 @@ func _process(delta:float):
 	var u = OS.get_ticks_usec()
 	delta = float(u - last_usec) / 1_000_000.0
 	last_usec = u
+	if Rhythia.mp4_export: delta = 1.0 / Rhythia.mp4_export.fps
 	
 	if Rhythia.vr: do_vr_cursor()
 	elif Rhythia.get("cam_unlock"): do_spin()
@@ -817,7 +818,7 @@ func _process(delta:float):
 		
 		emit_signal("timer_update",ms,can_skip)
 		
-		if $Music.playing and !Rhythia.disable_desync:
+		if $Music.playing and !Rhythia.disable_desync and !Rhythia.mp4_export:
 			var playback_pos:float = $Music.get_playback_position()*1000.0
 			if abs(playback_pos - (ms + Rhythia.music_offset)) > (100 * max(speed_multi, 1.0)):
 				if Rhythia.desync_alerts:
