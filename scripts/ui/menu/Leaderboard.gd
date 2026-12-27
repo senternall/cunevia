@@ -19,10 +19,18 @@ var my_rank_label:Label
 var low_page:int = 1
 var high_page:int = 1
 var search_page:int = 1
+var hint_step:int = 0 # how far to jump from the last known page, doubling
+const RANK_FRESH = 600 # seconds a looked up rank is trusted
 var searched_rp:float = -1
 var kind:String = "ranked"
 const KINDS = {"ranked":"Ranked","unranked":"Unranked"}
 var importer:Node
+var board_only:bool = false # true on the Leaderboard page, false on My Profile
+var playtime:Node
+var playtime_label:Label
+var stat_labels:Dictionary = {}
+var diff_bar:Control
+var you_label:Label
 const ImageLoader = preload("res://scripts/ui/menu/ImageLoader.gd")
 const MODES = {"lock":"Lock","spin":"Spin","vr":"VR"}
 const DEFAULTS = {name="You",country="",about="",avatar=false,banner=false,kind="ranked"}
@@ -43,6 +51,7 @@ var picking:String = ""
 
 # Player leaderboard and profiles from rhythia.com
 const API = "https://production.rhythia.com/api/"
+const Playtime = preload("res://scripts/ui/menu/Playtime.gd")
 const BLUE = Color("#60a5fa")
 const GREY = Color("#a1a1aa")
 
@@ -102,8 +111,22 @@ func _center():
 	UIStyle.center(page_margin)
 
 func _on_shown():
+	if !is_visible_in_tree(): return
+	if board_only:
+		if !loaded: show_board()
+		_refresh_rank()
 	# your profile is rebuilt each time so new scores show up
-	if is_visible_in_tree() and (!loaded or profile_id == -2): show_me()
+	elif !loaded or profile_id == -2: show_me()
+
+# The board needs your ranked position for the "You" card and row
+func _refresh_rank():
+	var rp = LocalRatings.total_rp("ranked")
+	if rp == searched_rp and my_rank > 0: return
+	kind = "ranked"
+	_find_rank(rp)
+
+func _you_text() -> String:
+	return "You are #%s globally." % _comma(my_rank) if my_rank > 0 else "You are not ranked here."
 
 func _box(color:Color) -> StyleBoxFlat:
 	return UIStyle.box(color,UIStyle.LINE,0,18)
@@ -194,8 +217,6 @@ func _clear():
 func show_board():
 	profile_id = -1
 	_clear()
-	_button(content,"< My profile","show_me").size_flags_horizontal = 0
-
 	var head = HBoxContainer.new()
 	UIStyle.card(content,24).add_child(head)
 	var titles = VBoxContainer.new()
@@ -206,7 +227,7 @@ func show_board():
 	UIStyle.text(titles,"Compare scores, track your progress, and see where you rank.",UIStyle.GREY,15)
 	var you = UIStyle.card(head,14,UIStyle.RAISED)
 	you.get_parent().size_flags_horizontal = 0
-	UIStyle.text(you,"You are #%s globally." % _comma(my_rank) if my_rank > 0 else "You are not ranked here.",Color.white,15,true)
+	you_label = UIStyle.text(you,_you_text(),Color.white,15,true)
 	UIStyle.text(you,"%s RP on this computer" % _comma(LocalRatings.total_rp("ranked")),UIStyle.GREY,14)
 
 	var controls = UIStyle.card(content,14)
@@ -393,12 +414,16 @@ func _build_board(data:Dictionary):
 	_label(foot,"Page %d" % page,GREY)
 
 func _my_row(rank:int):
-	var line = _row(rows_box,"show_me",[])
+	var line = _row(rows_box,"_open_profile",[])
 	line.get_parent().add_stylebox_override("normal",_box(Color("#172554")))
 	_column(line,"#%d" % rank,BLUE,64)
 	_label(line,_prefs().name,Color.white,true)
 	_column(line,_points(LocalRatings.total_rp("ranked")),Color.white,140,Label.ALIGN_RIGHT)
 	_column(line,_comma(_num(LocalRatings.load_data(),"play_count")),GREY,110,Label.ALIGN_RIGHT)
+
+func _open_profile():
+	var sidebar = get_viewport().get_node("Menu/Sidebar")
+	sidebar.press(sidebar.pages.find(get_viewport().get_node("Menu/Main/Profile")),false)
 
 # ---- profile header and settings ----
 
@@ -452,8 +477,10 @@ func _header(name:String,flag:String,boxes:Array,avatar_url:String,banner_url:St
 func _statistics(stats:Array) -> Array:
 	var box = UIStyle.card(content)
 	UIStyle.text(box,"Statistics",Color.white,20,true)
-	var line = HBoxContainer.new()
-	line.add_constant_override("separation",40)
+	var line = GridContainer.new()
+	line.columns = 5
+	line.add_constant_override("hseparation",40)
+	line.add_constant_override("vseparation",10)
 	box.add_child(line)
 	var values = []
 	for entry in stats:
@@ -562,7 +589,6 @@ func show_me():
 	content.add_child(tabs)
 	for key in KINDS:
 		_button(tabs,KINDS[key],"_set_kind",[key]).disabled = key == kind
-	_button(content,"View all players >","show_board").size_flags_horizontal = 0
 
 	var details = data.rdetails if kind == "ranked" else data.get("details",{})
 	var best = data.rbest if kind == "ranked" else data.best
@@ -596,9 +622,25 @@ func show_me():
 	var edit = _button(content,"Edit profile","_toggle_editor")
 	edit.size_flags_horizontal = 0
 	_build_editor()
-	_statistics([["Play count",_comma(_num(data,"play_count"))],["Squares hit",_comma(_num(data,"squares_hit"))],
-		["Avg. accuracy","%.2f%%" % (accuracy / counted * 100) if counted > 0 else "--"],
-		["Avg. RP",str(int(round(sum / top.size()))) if !top.empty() else "--"]])
+	if playtime == null:
+		playtime = Playtime.new()
+		playtime.connect("finished",self,"_on_playtime")
+		add_child(playtime)
+	playtime.scan()
+	var sum_up = playtime.summary()
+	var tiles = _statistics([["Hours played",playtime.text()],
+		["Songs played",_comma(int(max(_num(data,"play_count"),playtime.runs.size())))],["Win rate",sum_up.win_rate],
+		["Full combos",sum_up.combos],["Avg. accuracy",sum_up.accuracy],["Avg. pauses",sum_up.pauses],["Avg. stars",sum_up.stars],
+		["Avg. RP",str(int(round(sum / top.size()))) if !top.empty() else "--"],["Squares hit",_comma(_num(data,"squares_hit"))]])
+	playtime_label = tiles[0]
+	stat_labels = {win_rate = tiles[2],combos = tiles[3],accuracy = tiles[4],pauses = tiles[5],stars = tiles[6]}
+	var box = playtime_label.get_parent().get_parent().get_parent()
+	UIStyle.text(box,"Avg. difficulty",GREY,13,true)
+	diff_bar = preload("res://scripts/ui/menu/DifficultyBar.gd").new()
+	diff_bar.value = sum_up.difficulty
+	box.add_child(diff_bar)
+	_playtime_tip()
+	playtime_label.get_parent().mouse_filter = MOUSE_FILTER_PASS
 	_about(prefs.about)
 
 	scores_box = VBoxContainer.new()
@@ -838,6 +880,18 @@ func _open_map(id:String):
 	get_viewport().get_node("Menu/Sidebar").press(0,false)
 	get_tree().call_group("map_list","open_song",id)
 
+func _on_playtime():
+	if profile_id == -2 and is_instance_valid(playtime_label):
+		playtime_label.text = playtime.text()
+		_playtime_tip()
+		var sum_up = playtime.summary()
+		for key in stat_labels: stat_labels[key].text = sum_up[key]
+		diff_bar.value = sum_up.difficulty
+		diff_bar.update()
+
+func _playtime_tip():
+	playtime_label.get_parent().hint_tooltip = "Added up from %d saved replays" % playtime.runs.size()
+
 func _set_kind(value:String):
 	kind = value
 	show_me()
@@ -885,18 +939,26 @@ func _find_rank(rp:float):
 	searched_rp = rp
 	rank_kind = kind
 	if kind == "ranked": my_rank = 0
+	hint_step = 0
 	if rp <= 0:
-		my_rank_label.text = "--"
+		_set_rank_text("--")
 		return
 	low_page = 1
 	high_page = 0 # unknown until the first response
 	search_page = 1
-	_post(rank_api,"getLeaderboard",{page = 1,spin = false})
+	# show the last result at once, then only look again if it may be out of date
+	var saved = LocalRatings.get_setting("rank_" + kind,{})
+	if !saved.empty():
+		_apply_rank(int(saved.rank))
+		if is_equal_approx(float(saved.rp),rp) and OS.get_unix_time() - int(saved.time) < RANK_FRESH: return
+		search_page = int(saved.page)
+		hint_step = 1
+	_post(rank_api,"getLeaderboard",{page = search_page,spin = false})
 
 func _on_rank(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	var data = _response(result,code,body)
 	if data == null:
-		_set_rank_text("?")
+		if LocalRatings.get_setting("rank_" + rank_kind,{}).empty(): _set_rank_text("?")
 		return
 	var players = data.get("leaderboard",[])
 	var per_page = int(data.get("viewPerPage",50))
@@ -906,8 +968,18 @@ func _on_rank(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 		high_page = search_page
 	else:
 		low_page = search_page + 1
+	# players on both sides of your RP means this is the page
+	if !players.empty() and _num(players.front(),"skill_points") > searched_rp and searched_rp >= _num(players.back(),"skill_points"):
+		low_page = search_page
+		high_page = search_page
 	if low_page < high_page:
-		search_page = (low_page + high_page) / 2
+		# ranks move little, so step out from the last page until it is bracketed
+		var total_pages = int(max(1,ceil(_num(data,"total") / per_page)))
+		if hint_step > 0 and (low_page == 1 or high_page == total_pages):
+			search_page = int(max(low_page,high_page - hint_step)) if high_page == search_page else int(min(high_page,low_page + hint_step - 1))
+			hint_step *= 2
+		else:
+			search_page = (low_page + high_page) / 2
 		_post(rank_api,"getLeaderboard",{page = search_page,spin = false})
 		return
 	if search_page != high_page:
@@ -918,8 +990,17 @@ func _on_rank(result:int,code:int,_headers:PoolStringArray,body:PoolByteArray):
 	for player in players:
 		if _num(player,"skill_points") > searched_rp: above += 1
 	var found = (search_page - 1) * per_page + above + 1
+	LocalRatings.set_setting("rank_" + rank_kind,{rp = searched_rp,rank = found,page = search_page,time = OS.get_unix_time()})
+	_apply_rank(found)
+
+func _apply_rank(found:int):
+	var changed = rank_kind == "ranked" and my_rank != found
 	if rank_kind == "ranked": my_rank = found
 	_set_rank_text("#%s" % _comma(found))
+	# add your row to a board that was drawn before the rank arrived
+	if changed and board_only and profile_id == -1 and is_instance_valid(you_label):
+		you_label.text = _you_text()
+		if search_text == "": _load_board()
 
 func _set_rank_text(text:String):
 	if profile_id == -2 and is_instance_valid(my_rank_label):

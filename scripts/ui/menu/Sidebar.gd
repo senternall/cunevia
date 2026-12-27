@@ -93,10 +93,11 @@ func quit():
 	yield(get_tree().create_timer(0.35),"timeout")
 	get_tree().quit()
 
-func add_online_page(id:String,title:String,script:Script,after:Node) -> Node:
+func add_online_page(id:String,title:String,script:Script,after:Node,icon:String,board_only:bool=false) -> Node:
 	var panel = Panel.new()
 	panel.name = id
 	panel.set_script(script)
+	if board_only: panel.board_only = true
 	panel.visible = false
 	var main = get_node("../Main")
 	main.add_child(panel)
@@ -110,6 +111,12 @@ func add_online_page(id:String,title:String,script:Script,after:Node) -> Node:
 	$L.add_child(button)
 	$L.move_child(button,after.get_index() + 1)
 	button.get_node("Label").text = title
+	var tex = button.get_node("Tex")
+	tex.texture = null
+	var drawing = preload("res://scripts/ui/menu/NavIcon.gd").new()
+	drawing.kind = icon
+	tex.add_child(drawing)
+	drawing.set_anchors_and_margins_preset(Control.PRESET_WIDE)
 
 	pages.append(panel)
 	buttons.append(button)
@@ -119,8 +126,11 @@ func add_online_page(id:String,title:String,script:Script,after:Node) -> Node:
 	return button
 
 func _ready():
-	var browser = add_online_page("MapBrowser","Browse Maps",preload("res://scripts/ui/menu/MapBrowser.gd"),$L/Results)
-	add_online_page("Leaderboard","My Profile",preload("res://scripts/ui/menu/Leaderboard.gd"),browser)
+	var online = preload("res://scripts/ui/menu/Leaderboard.gd")
+	var browser = add_online_page("MapBrowser","Browse Maps",preload("res://scripts/ui/menu/MapBrowser.gd"),$L/Results,
+		"browse")
+	var profile = add_online_page("Profile","My Profile",online,browser,"profile")
+	add_online_page("Leaderboard","Leaderboard",online,profile,"leaderboard",true)
 	for i in range(buttons.size()):
 		buttons[i].connect("pressed",self,"press",[i])
 

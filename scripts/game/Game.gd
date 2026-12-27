@@ -335,6 +335,7 @@ func seek_replay(direction:int):
 
 func _ready():
 	release_map_covers()
+	preload("res://scripts/Graphics.gd").apply(get_viewport())
 	Rhythia.song_end_pause_count = 0
 	Rhythia.song_end_misses = 0
 	get_tree().paused = true

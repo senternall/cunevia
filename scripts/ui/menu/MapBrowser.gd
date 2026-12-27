@@ -1,5 +1,6 @@
 extends Panel
 
+const StarBadge = preload("res://scripts/ui/menu/StarBadge.gd")
 const UIStyle = preload("res://scripts/ui/menu/UIStyle.gd")
 var page_margin:MarginContainer
 
@@ -371,12 +372,6 @@ func _text(map:Dictionary,key:String,fallback:String="") -> String:
 	var value = map.get(key)
 	return fallback if value == null else str(value)
 
-func _star_color(stars:float) -> Color:
-	if stars < 3: return Color("#22c55e")
-	if stars < 5: return Color("#2dd4bf")
-	if stars < 7: return Color("#60a5fa")
-	return Color("#a78bfa")
-
 func _label(parent:Node,text:String,color:Color=Color.white,size:int=0,bold:bool=false):
 	var label = Label.new()
 	label.text = text
@@ -431,7 +426,10 @@ func _add_row(map:Dictionary):
 	right.alignment = BoxContainer.ALIGN_BEGIN
 	_place(card,right,1,0,1,0,-96,8,-8,108)
 	var dark = Color(0.05,0.05,0.06,0.85)
-	_pill(right,"%.2f ★" % stars,_star_color(stars),dark)
+	var badge = StarBadge.new()
+	badge.size_flags_horizontal = SIZE_SHRINK_END
+	right.add_child(badge)
+	badge.set_stars(stars)
 	_pill(right,"%02d:%02d" % [seconds / 60,seconds % 60],Color.white,dark)
 	_pill(right,"%d ▶" % int(float(_text(map,"playcount","0"))),Color.white,dark)
 

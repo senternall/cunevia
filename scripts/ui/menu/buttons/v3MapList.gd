@@ -12,7 +12,9 @@ var failed_covers:Dictionary = {}
 const MapDataCache = preload("res://scripts/content/MapDataCache.gd")
 var ranked_only:bool = false
 var ranked_ids:Dictionary = {}
-var star_sort:int = 0
+var sort_mode:String = "category"
+var sort_reversed:bool = false
+var sort_keys:Dictionary = {}
 var star_values:Dictionary = {}
 
 var songs:Array = Rhythia.registry_song.get_items()
@@ -226,28 +228,71 @@ func build_list():
 			favorite_set[s] = true
 	favorite.sort_custom(self,"sortsong")
 	disp.append_array(favorite)
-	if flip_display:
-		append_filtering_favorites(disp,amogus)
-		append_filtering_favorites(disp,logic)
-		append_filtering_favorites(disp,hard)
-		append_filtering_favorites(disp,medium)
-		append_filtering_favorites(disp,easy)
-		append_filtering_favorites(disp,unknown)
-	else:
-		append_filtering_favorites(disp,easy)
-		append_filtering_favorites(disp,medium)
-		append_filtering_favorites(disp,hard)
-		append_filtering_favorites(disp,logic)
-		append_filtering_favorites(disp,amogus)
-		append_filtering_favorites(disp,unknown)
-	# sorting by stars orders favorites and the rest separately, so favorites stay on top
-	if star_sort != 0:
-		var rest:Array = []
-		for i in range(favorite.size(),disp.size()):
-			rest.append(disp[i])
-		favorite.sort_custom(self,"_by_stars")
-		rest.sort_custom(self,"_by_stars")
-		disp = favorite + rest
+	for group in [easy,medium,hard,logic,amogus,unknown]:
+		append_filtering_favorites(disp,group)
+	# favorites and the rest are ordered separately, so favorites stay on top
+	if sort_mode == "category" and !sort_reversed: return
+	var rest:Array = disp.slice(favorite.size(),disp.size() - 1) if disp.size() > favorite.size() else []
+	var top:Array = favorite.duplicate()
+	if sort_mode != "category":
+		_make_sort_keys()
+		top.sort_custom(self,"_by_key")
+		rest.sort_custom(self,"_by_key")
+	if sort_reversed:
+		top.invert()
+		rest.invert()
+	disp = top + rest
+
+# Worked out once per sort. Maps without a value go to the end;
+# dates are negated so the newest come first
+func _make_sort_keys():
+	sort_keys.clear()
+	var played:Dictionary = _last_played() if sort_mode == "played" else {}
+	var file = File.new()
+	for s in disp:
+		var split = s.name.find(" - ")
+		var key
+		match sort_mode:
+			"title": key = (s.name.substr(split + 3) if split >= 0 else s.name).to_lower()
+			"artist": key = (s.name.substr(0,split) if split >= 0 else s.name).to_lower()
+			"author": key = s.creator.to_lower()
+			"difficulty": key = star_values.get(s.id,INF)
+			"length": key = s.last_ms
+			"added": key = -file.get_modified_time(s.filePath) if s.filePath != "" else 0
+			"played": key = -played.get(s.id,0)
+		sort_keys[s] = key
+
+func _by_key(a:Song,b:Song):
+	if sort_keys[a] == sort_keys[b]: return a.name.to_lower() < b.name.to_lower()
+	return sort_keys[a] < sort_keys[b]
+
+# When each map was last played, going by the replay files' names
+func _last_played() -> Dictionary:
+	var found = {}
+	var dir = Directory.new()
+	if dir.open(Globals.p("user://replays")) != OK: return found
+	dir.list_dir_begin(true)
+	var name = dir.get_next()
+	while name != "":
+		var base = name.get_basename()
+		var dot = base.find_last(".")
+		var parts = base.substr(dot + 1).replace("_","-").split("-")
+		if dot > 0 and parts.size() == 6:
+			var time = OS.get_unix_time_from_datetime({year = int(parts[0]),month = int(parts[1]),day = int(parts[2]),
+				hour = int(parts[3]),minute = int(parts[4]),second = int(parts[5])})
+			var id = base.substr(0,dot)
+			found[id] = max(found.get(id,0),time)
+		name = dir.get_next()
+	return found
+
+func set_sort(mode:String,reversed:bool):
+	sort_mode = mode
+	sort_reversed = reversed
+	LocalRatings.set_setting("map_sort",{mode = mode,reversed = reversed})
+	read_ranked_ids()
+	if ready:
+		cur_map = 0
+		reload_to_current_page()
 
 func reload_to_current_page(_a=null):
 	scrolling_to = false
@@ -290,23 +335,6 @@ func update_search_flip_name(flip:bool):
 	logic.sort_custom(self,"sortsongsimple")
 	amogus.sort_custom(self,"sortsongsimple")
 	if ready: reload_to_current_page()
-
-func set_star_sort(index:int):
-	star_sort = index
-	Rhythia.last_star_sort = index
-	read_ranked_ids()
-	if ready:
-		cur_map = 0
-		reload_to_current_page()
-
-# unrated maps always go to the end
-func _by_stars(a:Song,b:Song):
-	var x = star_values.get(a.id,-1.0)
-	var y = star_values.get(b.id,-1.0)
-	if x == y: return a.name.to_lower() < b.name.to_lower()
-	if x < 0: return false
-	if y < 0: return true
-	return x < y if star_sort == 1 else x > y
 
 # jump to a map from the online browser
 func open_song(id:String):
@@ -496,7 +524,7 @@ func firstload():
 	
 	get_parent().get_parent().get_node("T/Random").connect("pressed",self,"select_random")
 	prepare_songs()
-	add_ranked_toggle()
+	add_filter_bar()
 	reload_to_current_page()
 	ready = true
 	Rhythia.connect("favorite_songs_changed",self,"reload_to_current_page")
@@ -653,46 +681,24 @@ func read_ranked_ids():
 		if maps[id].ranked: ranked_ids[id] = true
 		star_values[id] = float(maps[id].stars)
 
-# Both rows are copies of the ones above them, so they look the same
-func add_ranked_toggle():
-	var filters = get_parent().get_parent().get_parent().get_node("Filters")
-	var name_row = filters.get_node("NameSort")
-
-	var toggle:CheckBox = filters.get_node("Broken").duplicate(0)
-	toggle.name = "Ranked"
-	toggle.text = "ranked"
+# The sort and filter drop-downs go under the search row and replace the side column
+func add_filter_bar():
+	var registry = get_parent().get_parent()
+	var column = registry.get_parent().get_node("Filters")
+	# the colored difficulty buttons stay in the column; the rest moves to the bar
+	for name in ["Label","Broken","Online","DiffSort","NameSort"]:
+		column.get_node(name).visible = false
+	var saved = LocalRatings.get_setting("map_sort",{})
+	sort_mode = saved.get("mode","category")
+	sort_reversed = saved.get("reversed",false)
 	ranked_only = Rhythia.last_ranked_only
-	toggle.pressed = ranked_only
-	toggle.connect("toggled",self,"set_ranked_only")
-	filters.add_child_below_node(name_row,toggle)
-
-	# cycles through off, lowest first and highest first
-	var sorter:CheckBox = name_row.duplicate(0)
-	sorter.name = "StarSort"
-	sorter.text = "stars"
-	sorter.toggle_mode = false
-	star_sort = Rhythia.last_star_sort
-	show_star_sort(sorter)
-	sorter.connect("pressed",self,"next_star_sort",[sorter])
-	filters.add_child_below_node(toggle,sorter)
+	show_online_maps = Rhythia.last_search_incl_online
+	show_broken_maps = Rhythia.last_search_incl_broken
 	read_ranked_ids()
-
-# The arrow matches the "difficulty" and "name" rows; no arrow means off
-func show_star_sort(sorter:CheckBox):
-	var theirs = get_parent().get_parent().get_parent().get_node("Filters/NameSort")
-	var arrow:Texture = theirs.get_icon("unchecked")
-	if star_sort == 0:
-		var blank = Image.new()
-		blank.create(arrow.get_width(),arrow.get_height(),false,Image.FORMAT_RGBA8)
-		arrow = ImageTexture.new()
-		arrow.create_from_image(blank)
-	elif star_sort == 2:
-		arrow = theirs.get_icon("checked")
-	sorter.add_icon_override("unchecked",arrow)
-
-func next_star_sort(sorter:CheckBox):
-	set_star_sort((star_sort + 1) % 3)
-	show_star_sort(sorter)
+	get_parent().rect_min_size.y = 0 # leave room for the new row
+	var bar = preload("res://scripts/ui/menu/MapFilterBar.gd").new()
+	registry.add_child_below_node(registry.get_node("T"),bar)
+	bar.setup(self)
 
 func set_ranked_only(on:bool):
 	ranked_only = on

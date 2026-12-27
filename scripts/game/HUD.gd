@@ -295,6 +295,8 @@ func paint(node:Control,color:Color):
 
 var config_time:float = 2.5
 
+var redraw_wait:float = 0
+
 func _process(delta:float):
 	gtimer += delta
 	if Rhythia.show_config:
@@ -343,6 +345,17 @@ func _process(delta:float):
 		$ComboHud.modulate = Color.from_hsv(Rhythia.rainbow_t*0.1,0.4,1)
 		$LeftHud.modulate = Color.from_hsv(Rhythia.rainbow_t*0.1,0.4,1)
 		$RightHud.modulate = Color.from_hsv(Rhythia.rainbow_t*0.1,0.4,1)
+	
+	# the panels only hold text and bars, so 60 redraws a second is plenty
+	redraw_wait -= delta
+	if redraw_wait <= 0:
+		redraw_wait = max(redraw_wait + 1.0 / 60,0)
+		for panel in [$TimerVP,$LeftVP,$RightVP,$EnergyVP,$ComboVP,$ApproachVP]:
+			panel.render_target_update_mode = Viewport.UPDATE_ONCE
+	
+	# these overlays are usually hidden, so only draw them while they show
+	for pair in [[$PauseHud,$PauseVP],[$GiveUpHud,$GiveUpVP],[$ConfigHud,$ConfigVP]]:
+		pair[1].render_target_update_mode = Viewport.UPDATE_ALWAYS if pair[0].visible else Viewport.UPDATE_DISABLED
 	
 	if Spawn.pause_state != 0:
 		$PauseHud.visible = !Input.is_key_pressed(KEY_C)

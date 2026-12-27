@@ -5,16 +5,20 @@ func get_seconds_from_ms(ms:float):
 
 var settle:Timer
 
-# Applying the offset refreshes the whole info panel and seeks the preview,
-# so only the label follows the slider while it is moving
+# Applied at most every 0.05s, also while dragging. Restarting the timer on
+# every change would hold everything back until the slider stopped.
 func value_changed(_value):
 	call_deferred("upd_label")
-	settle.start()
+	if settle.is_stopped(): settle.start()
 
 func apply():
 	settle.stop()
 	if Rhythia.start_offset != value * 1000:
 		Rhythia.start_offset = value * 1000
+	# seeking the preview stutters while dragging, so that waits for the release
+	if Input.is_mouse_button_pressed(BUTTON_LEFT):
+		settle.start()
+		return
 	var SongPreview = get_node_or_null("/root/Menu/Main/Maps/Results/Results/RS/H1/Info/Control/PreviewMusic/Song")
 	if SongPreview and SongPreview.playing:
 		# SongPreview.seek(value * Globals.speed_multi[Rhythia.mod_speed_level])
@@ -28,7 +32,7 @@ func on_map_selected(map):
 func _ready():
 	settle = Timer.new()
 	settle.one_shot = true
-	settle.wait_time = 0.2
+	settle.wait_time = 0.05
 	settle.connect("timeout",self,"apply")
 	add_child(settle)
 	connect("value_changed",self,"value_changed")
@@ -48,6 +52,7 @@ func time_text_entered(new_text):
 	if time.size() == 2: total_seconds = int(time[0]) * 60 + int(time[1])
 	else: total_seconds = int(time[0])
 	self.value = total_seconds
+	apply()
 
 func upd_label():
 	var total_seconds = int(self.value)

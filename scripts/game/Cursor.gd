@@ -135,22 +135,15 @@ func _input(event:InputEvent):
 			$VisualPos.visible = event.pressed
 
 var frame:int = Engine.get_frames_drawn()
-var trail_cache:Array = []
 
-var prev_pos
-var prev_rot
-var trail_started = false
 
 var ct:float = 0
 var segt:float = 0
 var segl:float = 0.01
 
-var total_trail_segments = 0
 
-onready var trail_base = get_node("../../CursorTrail")
 
-func cache_trail(part:Spatial):
-	trail_cache.append(part)
+var trail:MultiMeshInstance
 
 func recolor(col:Color):
 	$Mesh.get("material/0").albedo_color = Color(col.r,col.g,col.b,col.a)
@@ -185,45 +178,8 @@ func _process(delta):
 
 	if Rhythia.replaying: follow_replay()
 
-	if Rhythia.show_cursor and Rhythia.cursor_trail and Rhythia.smart_trail and trail_started:
-		var start_p = global_transform.origin
-		var end_p = prev_pos
-		var start_r = $Mesh.rotation_degrees.x
-		var end_r = prev_rot
-		var p_diff = (start_p - end_p).length()
-		var r_diff = PI * Rhythia.cursor_scale * abs(start_r - end_r)/360
-		var diff = p_diff
-		if r_diff > p_diff: diff = r_diff
-		var amt = min(ceil(Rhythia.trail_detail*diff),120)
-		var new = 0
-		var cached = 0
-		for i in range(amt):
-			var trail:Spatial
-			var v = float(i)/float(amt)
-			var pos = lerp(start_p,end_p,v)
-			var rot = lerp(start_r,end_r,v)
-			if trail_cache.size() != 0:
-				trail = trail_cache.pop_front()
-				cached += 1
-			else:
-				trail = trail_base.duplicate()
-				get_node("../..").add_child(trail)
-				trail.connect("cache_me",self,"cache_trail",[trail])
-				total_trail_segments += 1
-				new += 1
-
-			trail.start_smart(v*delta,pos,rot)
-		if $L.visible:
-			$L.text = "amount this frame: %s\nnewly spawned: %s\nfrom cache: %s\n\nwaiting: %s\nactive: %s\ntotal: %s" % [
-				amt,
-				new,
-				cached,
-				trail_cache.size(),
-				total_trail_segments - trail_cache.size(),
-				total_trail_segments
-			]
-		prev_pos = global_transform.origin
-		prev_rot = $Mesh.rotation_degrees.x
+	if trail:
+		trail.add(delta,global_transform.origin,$Mesh.rotation_degrees.x)
 
 func follow_replay():
 	var p
@@ -238,8 +194,7 @@ func follow_replay():
 # After a seek: move there without drawing a trail across the jump
 func snap_to_replay():
 	follow_replay()
-	prev_pos = global_transform.origin
-	prev_rot = $Mesh.rotation_degrees.x
+	if trail: trail.clear()
 
 func _ready():
 	if !Rhythia.show_cursor: visible = false
@@ -271,33 +226,13 @@ func _ready():
 
 	$L.visible = ProjectSettings.get_setting("application/config/show_trail_debug")
 
-	prev_pos = global_transform.origin
-	prev_rot = $Mesh.rotation_degrees.x
-
 	if Rhythia.cursor_color_type == Globals.CURSOR_NOTE_COLOR:
 		recolor(Rhythia.selected_colorset.colors[-1])
 		get_parent().connect("hit",self,"recolor")
 	elif Rhythia.cursor_color_type == Globals.CURSOR_CUSTOM_COLOR:
 		recolor(Rhythia.cursor_color)
 
-	if Rhythia.cursor_trail:
-		if Rhythia.smart_trail:
-			yield(get_tree(),"idle_frame")
-			for i in range(Rhythia.trail_detail * 3.5):
-				var trail = trail_base.duplicate()
-				get_node("../..").add_child(trail)
-				trail.connect("cache_me",self,"cache_trail",[trail])
-				trail_cache.append(trail)
-				trail.start_smart(1,Vector3(0,0,-4),0)
-		else:
-			for i in range(Rhythia.trail_detail):
-				var trail:Spatial = trail_base
-				if i != 0:
-					trail = trail.duplicate()
-					get_node("../..").call_deferred("add_child",trail)
-				trail.offset = (i) / float(Rhythia.trail_detail-1)
-				trail.start()
-	trail_started = true
-func _exit_tree():
-	for n in trail_cache:
-		n.queue_free()
+	if Rhythia.show_cursor and Rhythia.cursor_trail:
+		trail = preload("res://scripts/game/TrailRenderer.gd").new()
+		add_child(trail)
+		trail.setup(self,get_node("../../CursorTrail"))

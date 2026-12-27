@@ -701,3 +701,17 @@ func _ready():
 
 	#wait for thread
 	thread.wait_to_finish()
+
+# Godot 3 on Linux turns text composing back on whenever the window regains
+# focus, even with no text box selected. Dead keys such as ^ then get swallowed
+# (seen after switching workspaces on Wayland), so turn it off again.
+func _notification(what):
+	if what == MainLoop.NOTIFICATION_WM_FOCUS_IN and OS.get_name() == "X11":
+		call_deferred("_stop_composing")
+
+func _stop_composing():
+	var probe = Control.new()
+	add_child(probe)
+	var focused = probe.get_focus_owner()
+	probe.free()
+	if !(focused is LineEdit or focused is TextEdit): OS.set_ime_active(false)
