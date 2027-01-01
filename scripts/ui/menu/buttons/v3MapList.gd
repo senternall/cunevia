@@ -314,19 +314,20 @@ func update_author_search_text(txt:String):
 	author_search_text = txt
 	_search_soon()
 
-# Rebuilding the list on every key stalls typing, so wait for a short pause
-const SEARCH_DELAY = 0.2
-var search_request:int = 0
+# Searches in the same frame as the key press. Several changes in one frame
+# (pasting, both boxes being reset) rebuild the list only once
+var search_queued:bool = false
 
 func _search_soon():
 	if !ready:
 		emit_signal("search_updated")
 		return
-	search_request += 1
-	get_tree().create_timer(SEARCH_DELAY).connect("timeout",self,"_run_search",[search_request])
+	if search_queued: return
+	search_queued = true
+	call_deferred("_run_search")
 
-func _run_search(request:int):
-	if request != search_request: return # more was typed since
+func _run_search():
+	search_queued = false
 	reload_to_current_page()
 	emit_signal("search_updated")
 

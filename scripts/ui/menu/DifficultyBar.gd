@@ -17,5 +17,6 @@ func _draw():
 		draw_polygon(PoolVector2Array([Vector2(i * step,9),Vector2((i + 1) * step,9),Vector2((i + 1) * step,15),Vector2(i * step,15)]),
 			PoolColorArray([COLORS[i],COLORS[i + 1],COLORS[i + 1],COLORS[i]]))
 	if value < 0: return
-	var x = clamp(value * step,5,rect_size.x - 5)
+	# value is a map difficulty, where 0 is EASY; the first stop on the bar is N/A
+	var x = clamp((value + 1) * step,5,rect_size.x - 5)
 	draw_colored_polygon(PoolVector2Array([Vector2(x,0),Vector2(x + 5,5),Vector2(x,10),Vector2(x - 5,5)]),Color.white)

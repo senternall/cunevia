@@ -47,10 +47,14 @@ var pause_locked:bool = true
 
 # every effect is a new node, so dense maps need a limit on how many are alive
 const MAX_EFFECTS = {"hit": 16, "miss": 16, "score": 10}
+# and on how many of each start in one frame, as hundreds of notes can be judged at once
+const PER_FRAME = 3
+var started:Dictionary = {}
 var live_effects:Dictionary = {"hit": 0, "miss": 0, "score": 0}
 
 func _new_effect(kind:String,source:Node) -> Node:
-	if live_effects[kind] >= MAX_EFFECTS[kind]: return null
+	if live_effects[kind] >= MAX_EFFECTS[kind] or started.get(kind,0) >= PER_FRAME: return null
+	started[kind] = started.get(kind,0) + 1
 	var effect = source.duplicate()
 	live_effects[kind] += 1
 	effect.connect("tree_exited",self,"_effect_gone",[kind])
@@ -218,6 +222,78 @@ func note_check_collision(i:int):
 		return (cpos.x <= ori.x + hbs and cpos.x >= ori.x - hbs) and (cpos.y <= ori.y + hbs and cpos.y >= ori.y - hbs)
 
 var asq = Rhythia.note_visual_approach
+
+# With no visual mods that change notes one by one, most of note_reposition()
+# can be skipped. These are read once instead of once per note per frame
+var plain:bool = false
+var note_mm:MultiMesh
+var plain_speed:float = 0 # distance per ms of map time
+var plain_opacity:float = 1
+const HIDDEN = Transform(Basis(),Vector3(0,0,10))
+
+func _setup_plain():
+	note_mm = $Notes.multimesh
+	plain_speed = approach_rate / speed_multi / 1000
+	plain_opacity = Rhythia.note_opacity
+	plain = (plain_speed > 0 and !asq and !Rhythia.note_spawn_effect and !Rhythia.mod_chaos
+		and !Rhythia.mod_earthquake and !fade_out_enabled and note_spin == Vector3.ZERO)
+
+# The notes still to come are nearly everything on screen in a dense part, and
+# they only need placing, so they get a tight loop of their own. Returns how many
+# instances are in use
+func _place_upcoming(from:int) -> int:
+	var now:float = ms
+	var speed:float = plain_speed
+	var far:float = spawn_distance
+	var mm:MultiMesh = note_mm
+	var list:Array = notes
+	var first:int = current_note
+	var room:int = mm.instance_count
+	var full_opacity:float = min(plain_opacity,1.0)
+	var fading:bool = fade_in_enabled
+	var solid_until:float = fade_in_end if fading else INF
+	var count:int = list.size()
+	var i:int = from
+	while i < count and i - first < room:
+		var note:Array = list[i]
+		var dist:float = speed * (note[1] - now)
+		if dist > far: break
+		if note[2] == Globals.NSTATE_ACTIVE:
+			var nt:Transform = note[5]
+			nt.origin.z = -dist
+			var col:Color = note[3]
+			if !fading or dist <= solid_until: col.a *= full_opacity
+			else: col.a *= min(pow(linstep(fade_in_start,fade_in_end,dist),1.3) * plain_opacity,1.0)
+			mm.set_instance_transform(i - first,nt)
+			mm.set_instance_color(i - first,col)
+		else: # already judged, then rewound by unpausing
+			mm.set_instance_transform(i - first,HIDDEN)
+		i += 1
+	if i < count:
+		next_ms = list[i][1]
+		if i - first >= room: return -1 # out of instances
+	else: next_ms = list[count - 1][1]
+	return i - first
+
+func _place_plain(i:int) -> bool:
+	var note:Array = notes[i]
+	var dist:float = plain_speed * (note[1] - ms)
+	var slot:int = i - current_note
+	if dist > spawn_distance or dist < -grid_pushback or note[2] != Globals.NSTATE_ACTIVE:
+		note_mm.set_instance_transform(slot,HIDDEN)
+		note_mm.set_instance_color(slot,Color(0,0,0,0))
+		return false
+	var nt:Transform = note[5]
+	nt.origin.z = -dist
+	var col:Color = note[3]
+	if !fade_in_enabled: col.a *= plain_opacity
+	elif dist > fade_in_end:
+		col.a *= min(pow(linstep(fade_in_start,fade_in_end,dist),1.3) * plain_opacity,1.0)
+	else: col.a *= min(plain_opacity,1.0)
+	note_mm.set_instance_transform(slot,nt)
+	note_mm.set_instance_color(slot,col)
+	return true
+
 var last_reposition_ms:float = -10000
 var out_of_notes:bool = false
 func reposition_notes(force:bool=false,rerun_start:int=-1):
@@ -253,11 +329,23 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 	for i in range(max(current_note,rerun_start), notes.size()):
 		var notems:float = notes[i][1]
 		next_ms = notems
+		# a judged note at the front needs nothing more, so don't go over it again each frame
+		if !force and i == current_note and notes[i][2] != Globals.NSTATE_ACTIVE and ms >= notems:
+			current_note = i + 1
+			continue
+		if plain and !force and notems > ms:
+			var used:int = _place_upcoming(i)
+			if used >= 0:
+				$Notes.multimesh.visible_instance_count = used
+				return note_passed
+			rerun_required = true
+			_set_capacity(int(min($Notes.multimesh.instance_count * 2, notes.size() + 1)))
+			break
 		if force:
 #			if is_first: $Label.text += "force\n"
 			note_reposition(i)
 		else:
-			if note_reposition(i) == false:
+			if (_place_plain(i) if plain else note_reposition(i)) == false:
 #				$Label.text += "(%s) reposition == false\n" % [ i ]
 				$Notes.multimesh.visible_instance_count = i - current_note + 1
 				if asq: $ASq.multimesh.visible_instance_count = i - current_note + 1
@@ -287,7 +375,8 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 				if !Rhythia.replaying and Rhythia.record_replays:
 					Rhythia.replay.note_miss(i)
 				notes[i][2] = Globals.NSTATE_MISS
-				if Rhythia.play_miss_snd: 
+				if Rhythia.play_miss_snd and !started.has("miss_snd"):
+					started.miss_snd = 1
 					if Rhythia.sfx_2d:
 						$Miss2D.play()
 					else:
@@ -321,7 +410,8 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 #						sfx.transform = notes[i][5]
 #					sfx.connect("finished", sfx, "queue_free")
 #					if Rhythia.hit_pitch: sfx.pitch_scale = rand_range(Rhythia.hit_pitch_min,Rhythia.hit_pitch_max)
-				if Rhythia.play_hit_snd:
+				if Rhythia.play_hit_snd and started.get("hit_snd",0) < PER_FRAME:
+					started.hit_snd = started.get("hit_snd",0) + 1
 					SFXManager.play_hitsfx(notes[i][5])
 				var pos:Vector3 = Vector3(
 					$Cursor.global_transform.origin.x,
@@ -523,6 +613,7 @@ func _ready():
 		mesh.surface_set_material(2,note_solid_mat)
 		
 	$Notes.multimesh.mesh = mesh
+	_setup_plain()
 	
 	# setup for effects (user://hit and user://miss images)
 	if hitEffect.has_method("setup"): hitEffect.setup(hit_id,false)
@@ -704,6 +795,7 @@ func _process(delta:float):
 	var u = OS.get_ticks_usec()
 	delta = float(u - last_usec) / 1_000_000.0
 	last_usec = u
+	started.clear()
 	
 	if Rhythia.vr: do_vr_cursor()
 	elif Rhythia.get("cam_unlock"): do_spin()

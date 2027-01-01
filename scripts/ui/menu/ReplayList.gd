@@ -1,10 +1,10 @@
 extends VBoxContainer
 
-# Every score of the selected map, highest RP first, each read from its replay file
+# Every score of the selected map, highest score first, each read from its replay file
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
 const LatestTask = preload("res://scripts/ui/menu/LatestTask.gd")
 const BATCH = 10 # files read per thread job
-const SORTS = ["Best","Newest","Oldest","Accuracy","Fewest misses"]
+const SORTS = ["Best","Newest","Oldest","Accuracy"]
 const ROW_HEIGHT = 50
 const GAP = Vector2(6,4)
 const CACHE = {} # path and modified time -> info, kept while the game runs
@@ -59,7 +59,7 @@ func _ready():
 	for option in SORTS: sorter.add_item("Sort: " + option.to_lower())
 	sorter.add_font_override("font",_font(13))
 	sorter.focus_mode = FOCUS_NONE
-	sorter.select(Rhythia.score_sort)
+	sorter.select(int(min(Rhythia.score_sort,SORTS.size() - 1)))
 	sorter.connect("item_selected",self,"_set_sort")
 	filters.add_child(sorter)
 	scroll = ScrollContainer.new()
@@ -465,16 +465,13 @@ func _sort():
 
 func _better(a,b):
 	match Rhythia.score_sort:
-		0: # most RP, then passes, then accuracy
-			for i in range(3):
-				if a.rank[i] != b.rank[i]: return a.rank[i] > b.rank[i]
+		0: # highest score; unread and unscored replays go last
+			var x = a.get("score",-1)
+			var y = b.get("score",-1)
+			if x != y: return x > y
 		2: return a.time < b.time
 		3:
 			if a.rank[2] != b.rank[2]: return a.rank[2] > b.rank[2]
-		4:
-			var x = a.get("misses",INF) # unscored replays go last
-			var y = b.get("misses",INF)
-			if x != y: return x < y
 	return a.time > b.time
 
 # What this run earned, by the same rules as Game.award_local_rp()
@@ -503,12 +500,12 @@ func _fill(entry:Dictionary,info:Dictionary):
 		entry.rank = [0,0,-1.0]
 		return
 	var acc = float(info.hits) / info.judged
+	entry.score = info.score
 	var misses = info.judged - info.hits
 	var grade = _grade(acc)
 	view.grade = grade[0]
 	view.grade_color = grade[1]
 	view.main = "%.2f%%, %d %s" % [acc * 100,misses,"miss" if misses == 1 else "misses"]
-	entry.misses = misses
 	var passed = !info.gave_up and info.judged >= info.note_count
 	entry.practice = "so:" in info.state # started part way through
 	entry.failed = !entry.practice and !passed

@@ -4,6 +4,9 @@ func get_seconds_from_ms(ms:float):
 	return max(floor(ms / 1000),0)
 
 var settle:Timer
+const SEEK_EVERY_MSEC = 120
+var last_seek:int = -1
+var last_seek_msec:int = 0
 
 # Applied at most every 0.05s, also while dragging. Restarting the timer on
 # every change would hold everything back until the slider stopped.
@@ -15,16 +18,21 @@ func apply():
 	settle.stop()
 	if Rhythia.start_offset != value * 1000:
 		Rhythia.start_offset = value * 1000
-	# seeking the preview stutters while dragging, so that waits for the release
-	if Input.is_mouse_button_pressed(BUTTON_LEFT):
+	# the preview follows the slider too, but seeking on every tick stutters
+	var now = OS.get_ticks_msec()
+	if Input.is_mouse_button_pressed(BUTTON_LEFT) and now - last_seek_msec < SEEK_EVERY_MSEC:
 		settle.start()
 		return
+	if int(value) == last_seek: return
 	var SongPreview = get_node_or_null("/root/Menu/Main/Maps/Results/Results/RS/H1/Info/Control/PreviewMusic/Song")
 	if SongPreview and SongPreview.playing:
 		# SongPreview.seek(value * Globals.speed_multi[Rhythia.mod_speed_level])
 		SongPreview.seek(int(value))
+		last_seek = int(value)
+		last_seek_msec = now
 
 func on_map_selected(map):
+	last_seek = -1
 	self.max_value = get_seconds_from_ms(Rhythia.selected_song.last_ms)
 	self.value = 0
 	apply()
