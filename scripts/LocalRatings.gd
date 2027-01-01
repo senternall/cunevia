@@ -181,6 +181,14 @@ static func put_stars(id:String,stars:float):
 			data.rbest[id] = run.rp
 			data.rdetails[id] = run
 
+# Maps opened by the editor keep the same id while their notes change,
+# so a stored rating can't be trusted and they are rated on every load
+static func rate_editor_map(id:String,notes:Array):
+	var data = load_data()
+	if notes.empty(): data.maps.erase(id)
+	else: put_stars(id,StarCalc.rate(notes))
+	save_data(data)
+
 func rate_unknown(id:String,notes:Array):
 	if !notes.empty():
 		var stars = StarCalc.rate(notes)

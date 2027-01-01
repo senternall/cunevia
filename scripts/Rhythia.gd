@@ -2230,6 +2230,7 @@ func do_init(_ud=null):
 				get_tree().change_scene("res://scenes/errors/cmdline.tscn")
 				return
 		Rhythia.selected_song = song
+		load("res://scripts/LocalRatings.gd").rate_editor_map(song.id,song.read_notes())
 	else:
 		var cache_version:int = 2
 		var MapIndex = load("res://scripts/content/MapIndex.gd")

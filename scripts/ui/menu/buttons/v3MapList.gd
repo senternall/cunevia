@@ -243,11 +243,15 @@ func build_list():
 		rest.invert()
 	disp = top + rest
 
+var added_cache:Dictionary = {}
+var played_cache = null
+
 # Worked out once per sort. Maps without a value go to the end;
 # dates are negated so the newest come first
 func _make_sort_keys():
 	sort_keys.clear()
-	var played:Dictionary = _last_played() if sort_mode == "played" else {}
+	# both read the disk, so look each thing up only once
+	if sort_mode == "played" and played_cache == null: played_cache = _last_played()
 	var file = File.new()
 	for s in disp:
 		var split = s.name.find(" - ")
@@ -258,8 +262,11 @@ func _make_sort_keys():
 			"author": key = s.creator.to_lower()
 			"difficulty": key = star_values.get(s.id,INF)
 			"length": key = s.last_ms
-			"added": key = -file.get_modified_time(s.filePath) if s.filePath != "" else 0
-			"played": key = -played.get(s.id,0)
+			"added":
+				if !added_cache.has(s.filePath):
+					added_cache[s.filePath] = file.get_modified_time(s.filePath) if s.filePath != "" else 0
+				key = -added_cache[s.filePath]
+			"played": key = -played_cache.get(s.id,0)
 		sort_keys[s] = key
 
 func _by_key(a:Song,b:Song):
@@ -301,12 +308,26 @@ func reload_to_current_page(_a=null):
 
 func update_search_text(txt:String):
 	search_text = txt
-	if ready: reload_to_current_page()
-	emit_signal("search_updated")
+	_search_soon()
 
 func update_author_search_text(txt:String):
 	author_search_text = txt
-	if ready: reload_to_current_page()
+	_search_soon()
+
+# Rebuilding the list on every key stalls typing, so wait for a short pause
+const SEARCH_DELAY = 0.2
+var search_request:int = 0
+
+func _search_soon():
+	if !ready:
+		emit_signal("search_updated")
+		return
+	search_request += 1
+	get_tree().create_timer(SEARCH_DELAY).connect("timeout",self,"_run_search",[search_request])
+
+func _run_search(request:int):
+	if request != search_request: return # more was typed since
+	reload_to_current_page()
 	emit_signal("search_updated")
 
 func update_search_dfil(dfil:Array):
@@ -632,8 +653,9 @@ func strip_diacritics(s:String): # we hardcoding tonight   -  edit nvm im litera
 			if prev_byte == 0xcc or prev_byte == 0xcd:
 				removed = true
 				continue
-		output_bytes.insert(0, byte_value)
+		output_bytes.append(byte_value)
 	
+	output_bytes.invert()
 	return PoolByteArray(output_bytes).get_string_from_utf8()
 	
 

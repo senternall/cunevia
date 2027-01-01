@@ -186,6 +186,7 @@ const LocalRatings = preload("res://scripts/LocalRatings.gd")
 var rp_label:Label
 var rp_map_id:String = ""
 var rp_info = null
+var rp_strike:ColorRect # crosses the value out when the run can't earn it
 
 func make_rp_label(source:String,top:int) -> Label:
 	var original:Label = get_node("RightVP/Control/" + source)
@@ -205,6 +206,10 @@ func update_live_rp():
 		# copy the Misses title and value, placed between them and Notes
 		rp_label = make_rp_label("Misses",-360)
 		make_rp_label("MissesTitle",-425).text = "RP"
+		rp_strike = ColorRect.new()
+		rp_strike.color = panel_text
+		rp_strike.visible = false
+		rp_label.add_child(rp_strike)
 	
 	var song = Rhythia.selected_song
 	if song.id != rp_map_id:
@@ -212,19 +217,35 @@ func update_live_rp():
 		rp_info = LocalRatings.load_data().maps.get(song.id)
 	if rp_info == null:
 		rp_label.text = "--"
+		rp_strike.visible = false
 		return
 	
 	var stars = float(rp_info.stars) * Globals.speed_multi[Rhythia.mod_speed_level]
 	if Rhythia.mod_hardrock: stars *= 1.12
 	if Rhythia.mod_nofail: stars *= pow(0.95,Game.misses)
-	if Rhythia.song_end_pause_count > 0:
-		rp_label.text = "0"
-		return
 	var accuracy = 1.0
 	if Game.total_notes > 0: accuracy = float(Game.hits) / Game.total_notes
 	rp_label.text = "%d" % LocalRatings.rp_for(stars,accuracy)
 	if !rp_info.ranked or !LocalRatings.is_ranked_speed(Globals.speed_multi[Rhythia.mod_speed_level]):
 		rp_label.text += "*" # won't count as ranked
+	
+	# still shown after a pause or a late start, but award_local_rp() won't give it
+	rp_strike.visible = Rhythia.song_end_pause_count > 0 or Rhythia.start_offset != 0
+	if rp_strike.visible: _place_strike()
+
+# Labels have no strikethrough, so lay a bar over the middle of the text
+func _place_strike():
+	var font:Font = rp_label.get_font("font")
+	var size:Vector2 = font.get_string_size(rp_label.text)
+	var area:Vector2 = rp_label.rect_size
+	var at:Vector2 = Vector2()
+	if rp_label.align == Label.ALIGN_CENTER: at.x = (area.x - size.x) / 2
+	elif rp_label.align == Label.ALIGN_RIGHT: at.x = area.x - size.x
+	if rp_label.valign == Label.VALIGN_CENTER: at.y = (area.y - size.y) / 2
+	elif rp_label.valign == Label.VALIGN_BOTTOM: at.y = area.y - size.y
+	var thickness:float = max(3,round(size.y * 0.08))
+	rp_strike.rect_position = at + Vector2(0,(size.y - thickness) / 2)
+	rp_strike.rect_size = Vector2(size.x,thickness)
 
 var miss_flash:float = 0
 

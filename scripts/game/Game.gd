@@ -37,6 +37,7 @@ func loadMapFile():
 	if map.should_reload_on_play:
 		map.setup_from_file(map.initFile,map.musicFile)
 	notes = map.read_notes()
+	if Rhythia.single_map_mode: LocalRatings.rate_editor_map(map.id,notes)
 	var file:File = File.new()
 	var song:AudioStream = map.stream()
 	
@@ -57,7 +58,18 @@ var energy_per_hit:float = 1
 var max_combo:int = 0
 
 func update_hud():
+	hud_dirty = false
 	$HUD.update_static_values()
+
+# Several notes can be judged in one frame; redraw the numbers once for all of them
+var hud_dirty:bool = false
+func queue_hud_update():
+	if hud_dirty: return
+	hud_dirty = true
+	call_deferred("_flush_hud")
+
+func _flush_hud():
+	if hud_dirty: update_hud()
 
 var ending:bool = false
 func end(end_type:int):
@@ -109,6 +121,7 @@ func end(end_type:int):
 			$Spawn.earthquake_rng.seed = hash(Rhythia.selected_song.id)
 			$Spawn.music_started = false
 			$Spawn.out_of_notes = false
+			$Spawn.pause_locked = true
 			$Spawn.note_count = 0
 			
 			$Spawn.prev_ms = (Rhythia.start_offset - (3000 * $Spawn.speed_multi))
@@ -244,7 +257,7 @@ func get_point_amt() -> int:
 func hit(col):
 	emit_signal("hit",col)
 	var points = count_hit()
-	update_hud()
+	queue_hud_update()
 	
 	if Rhythia.hit_fov:
 		if Rhythia.hit_fov_additive:
@@ -278,7 +291,7 @@ func miss(col):
 	if ending: return # other notes can still land on the frame the run ends
 	emit_signal("miss",col)
 	count_miss()
-	update_hud()
+	queue_hud_update()
 	if energy == 0: 
 		if Rhythia.mod_nofail:
 			if not song_has_failed:

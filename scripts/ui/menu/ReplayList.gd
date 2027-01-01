@@ -149,6 +149,8 @@ func _when(time:int) -> String:
 	if time / 86400 == today - 1: return "Yesterday " + clock
 	return "%d %s %d, %s" % [date.day,MONTHS[date.month - 1],date.year,clock]
 
+var note_times = null # of the shown map, read when first needed
+
 func show_song(song:Song):
 	if is_instance_valid(empty_label): empty_label.queue_free()
 	for row in pool: row.button.visible = false
@@ -160,6 +162,7 @@ func show_song(song:Song):
 	dirty = true
 	reader.cancel()
 	current = song
+	note_times = null
 	var known = LocalRatings.load_data().maps.get(song.id)
 	stars = 0.0 if known == null else float(known.stars)
 	generation += 1
@@ -331,23 +334,97 @@ func _read(path:String) -> Dictionary:
 	var results = {}
 	info.pauses = 0
 	info.gave_up = false
+	info.triggers = [] # [real time, kind], needed to work out map time
+	# the score is counted the way Game.count_hit() does it
+	var points = _hit_points(info.state)
+	var combo_level = 1
+	var progress = 0
+	info.score = 0
 	while file.get_position() < file.get_len():
 		var kind = file.get_8()
 		if kind == Globals.RS_END:
 			info.ok = true
 			break
 		elif kind == Globals.RS_CURSOR: file.seek(file.get_position() + 12)
-		elif kind == Globals.RS_HIT: results[file.get_32()] = true
-		elif kind == Globals.RS_MISS: results[file.get_32()] = false
+		elif kind == Globals.RS_HIT:
+			results[file.get_32()] = true
+			info.score += points * combo_level
+			if combo_level != 8:
+				progress += 1
+				if progress == 10:
+					progress = 0
+					combo_level += 1
+		elif kind == Globals.RS_MISS:
+			results[file.get_32()] = false
+			progress = 0
+			if combo_level != 1: combo_level -= 1
 		elif kind in [Globals.RS_PAUSE,Globals.RS_START_UNPAUSE,Globals.RS_CANCEL_UNPAUSE,
 				Globals.RS_FINISH_UNPAUSE,Globals.RS_SKIP,Globals.RS_GIVEUP]:
-			file.get_32()
-			if kind == Globals.RS_PAUSE: info.pauses += 1
+			info.triggers.append([file.get_32(),kind])
+			if kind == Globals.RS_PAUSE:
+				info.pauses += 1
+				combo_level = 1
+				progress = 0
 			if kind == Globals.RS_GIVEUP: info.gave_up = true
 		else: break
 	info.judged = results.size()
 	info.hits = results.values().count(true)
 	return info
+
+func _speed(state:String) -> float:
+	var speeds = {"s:---": Globals.SPEED_MMM, "s:--": Globals.SPEED_MM, "s:-": Globals.SPEED_M,
+		"s:+": Globals.SPEED_P, "s:++": Globals.SPEED_PP, "s:+++": Globals.SPEED_PPP, "s:++++": Globals.SPEED_PPPP}
+	var speed:float = 1.0
+	for part in state.split(";",false):
+		if part.begins_with("s:c"): speed = float(part.substr(3))
+		elif speeds.has(part): speed = Globals.speed_multi[speeds[part]]
+	return speed
+
+# Points for one hit before the combo multiplier, as in Game.get_point_amt()
+func _hit_points(state:String) -> int:
+	var hitbox:float = 1.14
+	for part in state.split(";",false):
+		if part.begins_with("hbox:"): hitbox = float(part.substr(5))
+	var speed_bonus = clamp((_speed(state) - 1) * 1.5 + 1, 0, 1.9)
+	var hitbox_bonus = clamp(abs((hitbox - 1.14 - 1.14) / 1.14), 0, 1)
+	var window_bonus = clamp(abs((hitbox - 55 - 55) / 55), 0, 1)
+	return int(floor(50 * speed_bonus * min(hitbox_bonus,window_bonus) + 0.5))
+
+# The replay stores real time. Walks its skips and pauses, as
+# NoteManager.replay_state_at() does, to find where in the song it ended.
+func _map_time(info:Dictionary) -> float:
+	if note_times == null:
+		note_times = []
+		for note in current.read_notes(): note_times.append(float(note[2]))
+	var speed = _speed(info.state)
+	var start:float = 0
+	for part in info.state.split(";",false):
+		if part.begins_with("so:"): start = float(part.substr(3))
+	var ms:float = start - 3000 * speed
+	var rms:float = 0
+	var playing = true
+	var pause_ms:float = 0
+	var next = 0 # first note after ms
+	for trigger in info.triggers:
+		if trigger[0] > info.end_ms: break
+		if playing: ms += (trigger[0] - rms) * speed
+		rms = trigger[0]
+		match int(trigger[1]):
+			Globals.RS_PAUSE:
+				playing = false
+				pause_ms = ms
+			Globals.RS_START_UNPAUSE:
+				playing = true
+				ms = pause_ms - 750 * speed
+			Globals.RS_CANCEL_UNPAUSE:
+				playing = false
+				ms = pause_ms
+			Globals.RS_SKIP:
+				while next < note_times.size() and note_times[next] <= ms: next += 1
+				if next < note_times.size(): ms = note_times[next] - 1000 - 1000 * speed
+	if playing: ms += (info.end_ms - rms) * speed
+	if !note_times.empty(): ms = min(ms,note_times.back())
+	return max(ms,0.0)
 
 func _mods(state:String) -> String:
 	var names = PoolStringArray()
@@ -403,13 +480,8 @@ func _better(a,b):
 # What this run earned, by the same rules as Game.award_local_rp()
 func _rp(info:Dictionary,acc:float,passed:bool) -> int:
 	if !passed or info.pauses > 0 or stars <= 0 or "so:" in info.state: return 0
-	var mult:float = 1.0
-	var speeds = {"s:---": Globals.SPEED_MMM, "s:--": Globals.SPEED_MM, "s:-": Globals.SPEED_M,
-		"s:+": Globals.SPEED_P, "s:++": Globals.SPEED_PP, "s:+++": Globals.SPEED_PPP, "s:++++": Globals.SPEED_PPPP}
+	var mult:float = _speed(info.state)
 	var parts = info.state.split(";",false)
-	for part in parts:
-		if part.begins_with("s:c"): mult = float(part.substr(3))
-		elif speeds.has(part): mult = Globals.speed_multi[speeds[part]]
 	if "m_hardrock" in parts: mult *= 1.12
 	if "m_nofail" in parts: mult *= pow(0.95,info.judged - info.hits)
 	return LocalRatings.rp_for(stars * mult,acc)
@@ -422,8 +494,6 @@ func _fill(entry:Dictionary,info:Dictionary):
 		view.broken = true
 		entry.rank = [-1,0,0.0]
 		return
-	var seconds = int(info.end_ms / 1000)
-	var at = "%d:%02d" % [seconds / 60,seconds % 60]
 	var mods = _mods(info.state)
 	if mods != "": view.sub += ", " + mods
 	view.tip = "Watch this replay\n%s\n%s\nPauses: %d" % [
@@ -442,6 +512,11 @@ func _fill(entry:Dictionary,info:Dictionary):
 	var passed = !info.gave_up and info.judged >= info.note_count
 	entry.practice = "so:" in info.state # started part way through
 	entry.failed = !entry.practice and !passed
+	view.sub = "Score %s, %s" % [Globals.comma_sep(info.score),view.sub]
+	var at = ""
+	if info.gave_up or !passed:
+		var seconds = int(_map_time(info) / 1000)
+		at = "%d:%02d" % [seconds / 60,seconds % 60]
 	var result = "Passed"
 	if info.gave_up: result = "Gave up\nat " + at
 	elif "so:" in info.state: result = "Practice"

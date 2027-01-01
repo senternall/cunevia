@@ -38,6 +38,27 @@ const base_position = Vector3(-1,1,0)
 
 var prev_ms:float = -100000
 
+# read once: note_reposition() runs for every visible note on every frame
+var spawn_distance:float = Rhythia.get("spawn_distance")
+var note_spin:Vector3 = Vector3(Rhythia.note_spin_x,Rhythia.note_spin_y,Rhythia.note_spin_z) / 2000
+
+# pausing stays locked until a note is hit, at the start and after every skip
+var pause_locked:bool = true
+
+# every effect is a new node, so dense maps need a limit on how many are alive
+const MAX_EFFECTS = {"hit": 16, "miss": 16, "score": 10}
+var live_effects:Dictionary = {"hit": 0, "miss": 0, "score": 0}
+
+func _new_effect(kind:String,source:Node) -> Node:
+	if live_effects[kind] >= MAX_EFFECTS[kind]: return null
+	var effect = source.duplicate()
+	live_effects[kind] += 1
+	effect.connect("tree_exited",self,"_effect_gone",[kind])
+	return effect
+
+func _effect_gone(kind:String):
+	live_effects[kind] -= 1
+
 var next_ms:float = 0
 
 var last_cursor_position:Vector3 = Vector3(-1,1,0)
@@ -83,7 +104,7 @@ func note_reposition(i:int):
 	var current_dist:float = approachSpeed*current_offset_ms/1000
 	
 	if (
-		(current_dist <= Rhythia.get("spawn_distance") and current_dist >= (grid_pushback * -1) and sign(approachSpeed) == 1) or
+		(current_dist <= spawn_distance and current_dist >= (grid_pushback * -1) and sign(approachSpeed) == 1) or
 		(current_dist >= -50 and current_dist <= 0.1 and sign(approachSpeed) == -1) or
 		sign(approachSpeed) == 0
 	) and state == Globals.NSTATE_ACTIVE: # state 2 = miss # and current_dist >= -0.5
@@ -128,9 +149,10 @@ func note_reposition(i:int):
 #			$Approach.global_translation.z = 0
 			
 		# note spin; not doing this all in a single Vector3 because we're trying to rotate locally
-		nt.basis = nt.basis.rotated(Vector3(1,0,0),Rhythia.note_spin_x / 2000)
-		nt.basis = nt.basis.rotated(Vector3(0,1,0),Rhythia.note_spin_y / 2000)
-		nt.basis = nt.basis.rotated(Vector3(0,0,1),Rhythia.note_spin_z / 2000)
+		if note_spin != Vector3.ZERO:
+			nt.basis = nt.basis.rotated(Vector3(1,0,0),note_spin.x)
+			nt.basis = nt.basis.rotated(Vector3(0,1,0),note_spin.y)
+			nt.basis = nt.basis.rotated(Vector3(0,0,1),note_spin.z)
 		
 		var alpha:float = Rhythia.note_opacity
 		var fade_in:float = 1
@@ -149,7 +171,7 @@ func note_reposition(i:int):
 		$Notes.multimesh.set_instance_transform(i - current_note, nt)
 		$Notes.multimesh.set_instance_color(i - current_note, Color(col.r, col.g, col.b, col.a * alpha))
 		if asq:
-			var sc = (linstep(0,Rhythia.get("spawn_distance"),current_dist) + 0.6) * 0.4
+			var sc = (linstep(0,spawn_distance,current_dist) + 0.6) * 0.4
 			
 			var at = Transform()
 			at = at.scaled(Vector3(sc,sc,sc))
@@ -161,7 +183,7 @@ func note_reposition(i:int):
 			if Rhythia.mod_ghost:
 				$ASq.multimesh.set_instance_color(i - current_note, Color(1,1,1,1 * alpha))
 			else:
-				$ASq.multimesh.set_instance_color(i - current_note, Color(1,1,1,pow(linstep(Rhythia.get("spawn_distance"),0,current_dist),1.7)))
+				$ASq.multimesh.set_instance_color(i - current_note, Color(1,1,1,pow(linstep(spawn_distance,0,current_dist),1.7)))
 		
 #		$Label.text += "(%.02f: %s -> %s = %s) %s\n" % [current_dist,fade_in_start,fade_in_end,fade_in,alpha]
 		
@@ -247,9 +269,8 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 		
 		if (i - current_note + 2) > $Notes.multimesh.instance_count:
 			rerun_required = true
-			$Notes.multimesh.instance_count = min($Notes.multimesh.instance_count + 10, notes.size())
-			if asq: $ASq.multimesh.instance_count = $Notes.multimesh.instance_count
-			if Rhythia.note_spawn_effect: $SpawnEffect.multimesh.instance_count = $Notes.multimesh.instance_count
+			# doubling: each resize restarts the loop, so small steps froze dense parts
+			_set_capacity(int(min($Notes.multimesh.instance_count * 2, notes.size() + 1)))
 			break
 		
 		if ms < notems and is_first:
@@ -279,7 +300,8 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 						0.002
 					)
 
-					missEffect.duplicate().spawn(self,pos,notes[i][3],miss_id,true)
+					var effect = _new_effect("miss",missEffect)
+					if effect: effect.spawn(self,pos,notes[i][3],miss_id,true)
 				emit_signal("miss",notes[i][3])
 				prev_ms = notems
 			elif result:
@@ -311,11 +333,14 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 						pos.x = (global_transform * notes[i][5]).origin.x
 						pos.y = (global_transform * notes[i][5]).origin.y
 
-					hitEffect.duplicate().spawn(get_parent(),pos,notes[i][3],hit_id,false)
+					var effect = _new_effect("hit",hitEffect)
+					if effect: effect.spawn(get_parent(),pos,notes[i][3],hit_id,false)
+				pause_locked = false
 				emit_signal("hit",notes[i][3])
 				var score:int = get_parent().hit(notes[i][3])
 				if Rhythia.score_popup:
-					scoreEffect.duplicate().spawn(get_parent(),pos,notes[i][3],score)
+					var popup = _new_effect("score",scoreEffect)
+					if popup: popup.spawn(get_parent(),pos,notes[i][3],score)
 
 				prev_ms = notems
 		elif ms > (notems + hit_window) + 100:
@@ -325,7 +350,7 @@ func reposition_notes(force:bool=false,rerun_start:int=-1):
 #	$Label.text += "last note is visible!"
 	$Notes.multimesh.visible_instance_count = notes.size() - current_note
 	if asq: $ASq.multimesh.visible_instance_count = notes.size() - current_note
-	if Rhythia.note_spawn_effect: $SpawnEffect.multimesh.instance_count = notes.size() - current_note
+	if Rhythia.note_spawn_effect: $SpawnEffect.multimesh.visible_instance_count = notes.size() - current_note
 	
 	if rerun_required: reposition_notes()
 	return note_passed
@@ -376,15 +401,28 @@ func spawn_notes(note_array:Array):
 			
 			notes.append(note)
 	
-	var last_ms = note_array[-1][2]
-	var inst_count = max(35,ceil(10000 * (float(notes.size()) / float(last_ms))))
-	$Notes.multimesh.instance_count = inst_count
-	if asq:
-		$ASq.multimesh.instance_count = inst_count
-		
+	_set_capacity(_needed_capacity())
+	
 	notes_loaded = true
 	call_deferred("reposition_notes",true)
 
+
+# The most notes that are ever on screen together, so nothing resizes mid-song
+func _needed_capacity() -> int:
+	var speed:float = approach_rate / speed_multi
+	if speed <= 0: return int(min(notes.size() + 1, 2000))
+	var window:float = (spawn_distance / speed) * 1000 + hit_window + 100
+	var most:int = 0
+	var first:int = 0
+	for i in range(notes.size()):
+		while notes[i][1] - notes[first][1] > window: first += 1
+		most = int(max(most, i - first + 1))
+	return int(max(35, most + 16))
+
+func _set_capacity(count:int):
+	$Notes.multimesh.instance_count = count
+	if asq: $ASq.multimesh.instance_count = count
+	if Rhythia.note_spawn_effect: $SpawnEffect.multimesh.instance_count = count
 
 func _ready():
 	if Rhythia.do_note_pushback:
@@ -694,13 +732,14 @@ func _process(delta:float):
 					if Rhythia.record_replays:
 						Rhythia.replay.store_sig(rms,Globals.RS_SKIP)
 					ms = next_ms - 1000 - (1000*speed_multi)
+					pause_locked = true
 					emit_signal("ms_change",ms)
 					do_note_queue()
 #					if (ms + Rhythia.music_offset) >= Rhythia.start_offset:
 #						$Music.play((ms + Rhythia.music_offset)/1000)
 #						music_started = true
 				else:
-					if pause_state == 0 and (ms > (1000 * speed_multi) and ms < get_parent().last_ms) and pause_cooldown == 0 and !Rhythia.disable_pausing:
+					if pause_state == 0 and (ms > (1000 * speed_multi) and ms < get_parent().last_ms) and pause_cooldown == 0 and !pause_locked and !Rhythia.disable_pausing:
 						print("PAUSED AT MS %.0f" % ms)
 						if Rhythia.record_replays:
 							Rhythia.replay.store_pause(rms)
