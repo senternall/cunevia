@@ -69,6 +69,7 @@ func prev_index():
 func is_fav(s:Song): return favorite_set.has(s)
 
 func search_matches(s:Song):
+	if collection != "" and !collection_ids.has(s.id): return false
 	return (
 		difficulty_filter.has(s.difficulty) and
 		(!s.is_online or show_online_maps) and
@@ -394,6 +395,9 @@ func sortsong(a:Song, b:Song):
 	else: return sortsongsimple(a,b)
 
 func reset_filters():
+	collection = ""
+	collection_ids = {}
+	LocalRatings.set_setting("collection","")
 	print("resetting filters")
 	emit_signal("reset_filters") # updates line edits (MapSearch and AuthorSearch)
 	update_search_dfil([Globals.DIFF_UNKNOWN,Globals.DIFF_EASY,Globals.DIFF_MEDIUM,Globals.DIFF_HARD,Globals.DIFF_LOGIC,Globals.DIFF_AMOGUS])
@@ -468,6 +472,7 @@ func make_song_button(id:int=-1):
 	return btn
 
 func pg_up():
+	if disp.empty(): return
 	if cur_map < 0: return
 	cur_map -= 1
 
@@ -483,6 +488,7 @@ func pg_up():
 	tween_in(btn)
 	
 func pg_down():
+	if disp.empty(): return
 	if cur_map >= disp.size() - 1: return
 	cur_map += 1
 	
@@ -579,6 +585,7 @@ func scroll_to(i:int):
 	scrolling_to = true
 
 func _ready():
+	_read_collection(str(LocalRatings.get_setting("collection","")))
 	thread = Thread.new() # loads one on-screen cover at a time
 	add_to_group("map_list")
 	randomize()
@@ -737,3 +744,37 @@ func refresh_songs():
 	prepare_songs()
 	read_ranked_ids()
 	if ready: reload_to_current_page()
+
+# ---- collections ----
+
+const Collections = preload("res://scripts/ui/menu/Collections.gd")
+var collection:String = "" # empty shows every map
+var collection_ids:Dictionary = {}
+
+func _read_collection(wanted:String):
+	var data = Collections.load_all()
+	collection = wanted if data.has(wanted) else ""
+	collection_ids = {}
+	for id in data.get(collection,[]): collection_ids[id] = true
+
+func set_collection(wanted:String):
+	_read_collection(wanted)
+	LocalRatings.set_setting("collection",collection)
+	if ready: reload_to_current_page()
+	emit_signal("search_updated")
+
+# Plays the maps on the list one after another, in the order shown
+func play_queue():
+	var maps:Array = []
+	for song in disp:
+		if !song.is_online and !song.is_broken: maps.append(song)
+	if maps.empty():
+		Globals.notify(Globals.NOTIFY_WARN,"There are no playable maps to queue","Collections")
+		return
+	Rhythia.start_offset = 0
+	Rhythia.select_song(maps[0])
+	Rhythia.song_queue = maps
+	Rhythia.prepare_queue()
+	get_viewport().get_node("Menu").black_fade_target = true
+	yield(get_tree().create_timer(0.35),"timeout")
+	get_tree().change_scene("res://scenes/loaders/songload.tscn")

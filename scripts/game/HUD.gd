@@ -249,6 +249,10 @@ func _place_strike():
 
 var miss_flash:float = 0
 
+# what the timer shows now, so it's only repainted and rewritten on a change
+var timer_state:int = -1
+var timer_shown:Array = []
+
 func update_timer(ms:float,canSkip:bool=false):
 	var qms = ms + Spawn.ms_offset
 	var lms = Game.last_ms 
@@ -265,29 +269,25 @@ func update_timer(ms:float,canSkip:bool=false):
 	var lrs = fmod(ls,60) 
 	
 	if !Rhythia.rainbow_hud:
-		if canSkip:
-			timebar.get("custom_styles/fg").bg_color = timer_fg_canskip
-			timebar.get("custom_styles/bg").bg_color = timer_bg_canskip
+		var state:int = 0
+		if canSkip: state = 1
+		elif !Rhythia.queue_active and Spawn.ms > Game.last_ms: state = 2
+		if state != timer_state:
+			timer_state = state
+			timebar.get("custom_styles/fg").bg_color = [timer_fg,timer_fg_canskip,timer_fg_done][state]
+			timebar.get("custom_styles/bg").bg_color = [timer_bg,timer_bg_canskip,timer_bg_done][state]
+			var text_color:Color = [timer_text,timer_text_canskip,timer_text_done][state]
 			for n in get_tree().get_nodes_in_group("timer_text"):
-				paint(n,timer_text_canskip)
-			
-		elif !Rhythia.queue_active and Spawn.ms > Game.last_ms:
-			timebar.get("custom_styles/fg").bg_color = timer_fg_done
-			timebar.get("custom_styles/bg").bg_color = timer_bg_done
-			for n in get_tree().get_nodes_in_group("timer_text"):
-				paint(n,timer_text_done)
-			
-		else:
-			timebar.get("custom_styles/fg").bg_color = timer_fg
-			timebar.get("custom_styles/bg").bg_color = timer_bg
-			for n in get_tree().get_nodes_in_group("timer_text"):
-				paint(n,timer_text)
+				paint(n,text_color)
 	
 	timebar.value = (clamp(qms/lms,0,1)) 
-	if canSkip: timelabel.text = "PRESS SPACE TO SKIP"
-	elif canSkip and OS.has_feature("Android"): timelabel.text = "TAP TO SKIP"
-	else: timelabel.text = "%d:%02d / %d:%02d" % [m,rs,lm,lrs]
-	Rhythia.song_end_time_str = "%d:%02d" % [m,rs]
+	# compared by the values shown, which change faster or slower with the speed mod
+	var shown:Array = [m,rs,lm,lrs,canSkip]
+	if shown != timer_shown:
+		timer_shown = shown
+		if canSkip: timelabel.text = "PRESS SPACE TO SKIP"
+		else: timelabel.text = "%d:%02d / %d:%02d" % [m,rs,lm,lrs]
+		Rhythia.song_end_time_str = "%d:%02d" % [m,rs]
 	
 	if Rhythia.queue_active:
 		if ms >= Game.last_ms + Rhythia.hitwindow_ms:
@@ -401,6 +401,8 @@ func _process(delta:float):
 		elapsed = 0
 	if gtimer >= 2:
 		calculating = true
+	
+	if !$Stats/Label.visible: return
 	
 	var fstr = "cursor speed\n{current} m/sec/{frames}fr\n\ntop speed\n{top} m/sec/{frames}fr\n\nrec interval\n{rec}"
 	$Stats/Label.text = fstr.format(

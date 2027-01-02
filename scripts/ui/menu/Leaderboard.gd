@@ -67,6 +67,7 @@ var avg_labels:Array = []
 var page:int = 1
 var profile_id:int = -1 # -1 board, -2 your own profile
 var loaded:bool = false
+var build:int = 0 # goes up when the page is cleared, which stops a half-built profile
 
 func _ready():
 	add_stylebox_override("panel",UIStyle.box(UIStyle.BG))
@@ -197,6 +198,7 @@ func _card(parent:Node) -> VBoxContainer:
 	return box
 
 func _clear():
+	build += 1
 	watch_api.cancel_request()
 	if watching: watch_api.emit_signal("request_completed",HTTPRequest.RESULT_REQUEST_FAILED,0,PoolStringArray(),PoolByteArray())
 	scores_api.cancel_request()
@@ -575,17 +577,22 @@ func _on_imported(changed:bool):
 
 func show_me():
 	var started = OS.get_ticks_msec()
-	var t = started
+	profile_id = -2
+	loaded = true
+	_clear()
+	api.cancel_request()
+	rank_api.cancel_request()
+	var mine = build
+	# the page opens straight away, then fills in from the top a part at a time
+	var waiting = _label(content,"Loading...",GREY)
+	if !(yield(_next_frame(mine),"completed")): return
+	var t = OS.get_ticks_msec()
 	if importer == null:
 		importer = preload("res://scripts/ui/menu/ReplayImport.gd").new()
 		importer.connect("finished",self,"_on_imported")
 		add_child(importer)
 	importer.scan()
 	t = _lap("replay import scan",t)
-	profile_id = -2
-	loaded = true
-	_clear()
-	api.cancel_request()
 	var data = LocalRatings.load_data()
 	var rp = LocalRatings.total_rp(kind)
 	var tabs = HBoxContainer.new()
@@ -622,6 +629,8 @@ func show_me():
 		latest += 1
 		if latest == 20: break
 	t = _lap("load scores",t)
+	content.remove_child(waiting)
+	waiting.queue_free()
 	var prefs = _prefs()
 	var head = _header(prefs.name,prefs.country,[["Global","#..."],["Rhythm points",_comma(rp)]],"","",
 		"Saved on this computer" if kind == "ranked" else "Global is where your unranked RP would place on the leaderboard")
@@ -632,6 +641,8 @@ func show_me():
 	var edit = _button(content,"Edit profile","_toggle_editor")
 	edit.size_flags_horizontal = 0
 	_build_editor()
+	if !(yield(_next_frame(mine),"completed")): return
+	t = OS.get_ticks_msec()
 	if playtime == null:
 		playtime = Playtime.new()
 		playtime.connect("finished",self,"_on_playtime")
@@ -658,6 +669,8 @@ func show_me():
 	_progress(top)
 
 	t = _lap("statistics",t)
+	if !(yield(_next_frame(mine),"completed")): return
+	t = OS.get_ticks_msec()
 	scores_box = VBoxContainer.new()
 	content.add_child(scores_box)
 	pinned_box = VBoxContainer.new()
@@ -666,11 +679,18 @@ func show_me():
 	_local_list("Top scores",top,true)
 	_local_list("Recent scores",_of_kind(data,data.get("recent",[])),false)
 	t = _lap("score lists",t)
+	if !(yield(_next_frame(mine),"completed")): return
+	t = OS.get_ticks_msec()
 	_most_played(data)
 	t = _lap("most played",t)
 	_lap("TOTAL",started)
-	rank_api.cancel_request()
 	_find_rank(rp)
+
+# Lets the page be drawn. False if it has been cleared or rebuilt since
+func _next_frame(mine:int) -> bool:
+	yield(get_tree(),"idle_frame")
+	yield(get_tree(),"idle_frame")
+	return mine == build
 
 # Total RP built up play by play, ending at the figure in the header
 func _progress(best:Array):

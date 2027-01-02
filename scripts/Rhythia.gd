@@ -299,7 +299,6 @@ func start_vr():
 
 # Song queue
 func prepare_queue():
-	record_replays = false
 	queue_active = true
 	just_ended_queue = false
 	queue_pos = 0
@@ -330,7 +329,6 @@ func get_next():
 
 	if song_end_type == Globals.END_GIVEUP or queue_pos == song_queue.size():
 		print("all done!")
-		just_ended_queue = true
 		queue_active = false
 		return null
 

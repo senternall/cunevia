@@ -50,20 +50,31 @@ func add(delta:float,pos:Vector3,rot:float):
 		if Rhythia.smart_trail: count = int(min(ceil(Rhythia.trail_detail * length),MAX_SMART))
 	multimesh.visible_instance_count = count
 	
+	# read once, not once per piece
+	var mm:MultiMesh = multimesh
 	var color:Color = cursormesh.get("material/0").albedo_color
 	var rotation = cursormesh.rotation
+	var full_size:float = Rhythia.cursor_scale
+	var shrink:bool = Rhythia.trail_mode_scale
+	var fade:bool = Rhythia.trail_mode_opacity
+	var last:int = samples.size() - 2
+	var angle:float = INF
+	var turned:Basis
 	var at = 0
 	for i in range(count):
 		# oldest first, so newer pieces are drawn on top
 		var life = float(i + 1) / count
 		var time = from + window * life
-		while at < samples.size() - 2 and samples[at + 1][0] < time: at += 1
+		while at < last and samples[at + 1][0] < time: at += 1
 		var a = samples[at]
 		var b = samples[at + 1]
 		var f = clamp((time - a[0]) / max(b[0] - a[0],0.000001),0,1)
-		var basis = Basis(Vector3(deg2rad(lerp(a[2],b[2],f)),rotation.y,rotation.z))
-		var size = Rhythia.cursor_scale
-		if Rhythia.trail_mode_scale: size *= life
-		basis = Basis(basis.x * size,basis.y,basis.z * size)
-		multimesh.set_instance_transform(i,Transform(basis,a[1].linear_interpolate(b[1],f)))
-		multimesh.set_instance_color(i,Color(color.r,color.g,color.b,life * 0.6 if Rhythia.trail_mode_opacity else color.a))
+		# the angle rarely changes between pieces, so only rebuild when it does
+		var next_angle:float = lerp(a[2],b[2],f)
+		if next_angle != angle:
+			angle = next_angle
+			turned = Basis(Vector3(deg2rad(angle),rotation.y,rotation.z))
+		var size:float = full_size * life if shrink else full_size
+		mm.set_instance_transform(i,Transform(Basis(turned.x * size,turned.y,turned.z * size),a[1].linear_interpolate(b[1],f)))
+		color.a = life * 0.6 if fade else color.a
+		mm.set_instance_color(i,color)

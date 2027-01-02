@@ -9,5 +9,5 @@ static func low_gpu() -> bool:
 
 static func apply(viewport:Viewport):
 	viewport.msaa = Viewport.MSAA_DISABLED if low_gpu() else Viewport.MSAA_2X
-	# HDR buffers are only needed for glow
-	viewport.hdr = Rhythia.glow > 0
+	# HDR stays on: backgrounds look wrong without it, even with glow off
+	viewport.hdr = true

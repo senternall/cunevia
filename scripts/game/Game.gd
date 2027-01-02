@@ -99,39 +99,7 @@ func end(end_type:int):
 	if Rhythia.record_replays and !Rhythia.replaying:
 		Rhythia.replay.end_recording()
 	
-	if Rhythia.queue_active and end_type == Globals.END_PASS:
-		award_local_rp()
-		if Rhythia.do_pb_check_and_set():
-			Globals.notify(Globals.NOTIFY_SUCCEED,"new best!")
-		var next = Rhythia.get_next()
-		$Spawn.ms_offset += max($Spawn.ms - (Rhythia.start_offset - (3000 * $Spawn.speed_multi)), 0)
-		if Rhythia.queue_active and next:
-			$Spawn.ms = Rhythia.start_offset - (3000 * $Spawn.speed_multi)
-			Rhythia.select_song(next)
-			$HUD.set_song_name(Rhythia.selected_song.name)
-			Rhythia.update_rpc_song()
-			if Rhythia.record_replays and !Rhythia.replaying:
-				Rhythia.replay = Replay.new()
-				Rhythia.replay.start_recording(Rhythia.selected_song)
-			
-			$Spawn.notes_loaded = false
-			$Spawn.chaos_rng = RandomNumberGenerator.new()
-			$Spawn.earthquake_rng = RandomNumberGenerator.new()
-			$Spawn.chaos_rng.seed = hash(Rhythia.selected_song.id)
-			$Spawn.earthquake_rng.seed = hash(Rhythia.selected_song.id)
-			$Spawn.music_started = false
-			$Spawn.out_of_notes = false
-			$Spawn.pause_locked = true
-			$Spawn.note_count = 0
-			
-			$Spawn.prev_ms = (Rhythia.start_offset - (3000 * $Spawn.speed_multi))
-			$Spawn.next_ms = 0
-			get_tree().paused = false
-			$Spawn.emit_signal("ms_change",$Spawn.ms)
-			loadMapFile()
-			ending = false
-			return
-	elif Rhythia.restart_on_death and end_type == Globals.END_FAIL and !Rhythia.replaying:
+	if Rhythia.restart_on_death and end_type == Globals.END_FAIL and !Rhythia.replaying:
 		award_local_rp()
 		if Rhythia.do_pb_check_and_set():
 			print("Logging PB, restarting death")
@@ -152,14 +120,23 @@ func end(end_type:int):
 		yield(get_tree(),"idle_frame") # show the fully black frame
 		yield(get_tree(),"idle_frame")
 		award_local_rp() # can stall for a moment, so do it behind the black screen
-		get_tree().change_scene("res://scenes/loaders/menuload.tscn")
+		var target = "res://scenes/loaders/menuload.tscn"
+		if Rhythia.queue_active:
+			if end_type == Globals.END_PASS:
+				if Rhythia.do_pb_check_and_set():
+					Globals.notify(Globals.NOTIFY_SUCCEED,"new best!")
+				# every queued map gets a fresh game scene, so nothing carries over
+				var next = Rhythia.get_next()
+				if next:
+					Rhythia.select_song(next)
+					target = "res://scenes/loaders/songload.tscn"
+			else: Rhythia.queue_active = false # failing or giving up ends the queue
+		get_tree().change_scene(target)
 
 func update_timer(ms:float,canSkip:bool=false):
 	var qms = ms + $Spawn.ms_offset
 	var lms = last_ms
 	
-	if Rhythia.queue_active:
-		lms = Rhythia.queue_end_length + (3000 * (Rhythia.song_queue.size() - 1))
 	
 	var s = clamp(floor(qms/1000),0,lms/1000)
 	var m = floor(s / 60)

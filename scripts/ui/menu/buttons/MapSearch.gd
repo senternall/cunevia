@@ -28,6 +28,7 @@ func _input(event): # any unicode input starts search
 	if get_focus_owner() == $"/root/Menu/Main/Maps/Results/Results/RS/H2/Mods/StartOffset/TimeTextBox": return
 	
 	if not is_visible_in_tree(): return
+	if get_focus_owner() is LineEdit: return # such as a collection name
 	if event is InputEventKey and event.is_pressed():
 		#if space return so you can use space to play map
 		if event.scancode == KEY_SPACE: return

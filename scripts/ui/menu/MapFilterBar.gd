@@ -3,6 +3,8 @@ extends HBoxContainer
 # Sort and filter drop-downs under the map search, in place of the side column
 const UIStyle = preload("res://scripts/ui/menu/UIStyle.gd")
 const LocalRatings = preload("res://scripts/LocalRatings.gd")
+const CollectionMenu = preload("res://scripts/ui/menu/CollectionMenu.gd")
+var collections:MenuButton
 
 const SORTS = [["category","Category"],["title","Title"],["artist","Artist"],["author","Author"],
 	["difficulty","Difficulty"],["length","Length"],["added","Date added"],["played","Last played"]]
@@ -16,6 +18,10 @@ func setup(map_list:Node):
 	list = map_list
 	alignment = BoxContainer.ALIGN_END
 	add_constant_override("separation",6)
+	collections = CollectionMenu.new()
+	_style(collections)
+	add_child(collections)
+	collections.setup(map_list)
 	sorter = _menu()
 	for i in range(SORTS.size()): sorter.get_popup().add_radio_check_item(SORTS[i][1],i)
 	sorter.get_popup().connect("index_pressed",self,"_sort_picked")
@@ -52,6 +58,7 @@ func _menu() -> MenuButton:
 	return button
 
 func refresh():
+	collections.refresh()
 	var popup = sorter.get_popup()
 	for i in range(SORTS.size()):
 		popup.set_item_checked(i,SORTS[i][0] == list.sort_mode)
